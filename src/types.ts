@@ -1,7 +1,20 @@
-import type { PriceInput } from './lib/calc'
+import type { Incoterm, PriceInput } from './lib/calc'
 
 export type Deal = PriceInput & {
   buyer: string
   port: string
   product: string
+}
+
+export type QStatus = 0 | 1 | 2 // Draft, Terkirim, Disetujui
+
+export interface Invoice {
+  no: string
+  date: string
+  total: number
+  buyer: string
+  port: string
+  product: string
+  qty: number
+  incoterm: Incoterm
 }

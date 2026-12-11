@@ -1,6 +1,10 @@
 import { useState } from 'react'
 import Calculator from './components/Calculator'
-import type { Deal } from './types'
+import InvoiceView from './components/InvoiceView'
+import Quotation from './components/Quotation'
+import { calcPrice } from './lib/calc'
+import { today } from './lib/format'
+import type { Deal, Invoice, QStatus } from './types'
 
 const TABS = [
   ['calc', 'Kalkulator harga'],
@@ -21,7 +25,24 @@ const initialDeal: Deal = {
 export default function App() {
   const [tab, setTab] = useState<Tab>('calc')
   const [deal, setDeal] = useState<Deal>(initialDeal)
+  const [qStatus, setQStatus] = useState<QStatus>(0)
+  const [invoice, setInvoice] = useState<Invoice | null>(null)
+
   const patch = (p: Partial<Deal>) => setDeal((d) => ({ ...d, ...p }))
+
+  const issueInvoice = () => {
+    setInvoice({
+      no: 'INV-2026-0001',
+      date: today(),
+      total: calcPrice(deal).total,
+      buyer: deal.buyer,
+      port: deal.port,
+      product: deal.product,
+      qty: deal.qty,
+      incoterm: deal.incoterm,
+    })
+    setTab('inv')
+  }
 
   return (
     <>
@@ -36,9 +57,13 @@ export default function App() {
         </nav>
       </header>
       <main>
-        {tab === 'calc'
-          ? <Calculator deal={deal} onChange={patch} />
-          : <p className="empty">Bagian ini dibangun di langkah berikutnya.</p>}
+        {tab === 'calc' && <Calculator deal={deal} onChange={patch} />}
+        {tab === 'qt' && (
+          <Quotation deal={deal} status={qStatus} hasInvoice={!!invoice}
+            onStatus={setQStatus} onIssue={issueInvoice} />
+        )}
+        {tab === 'inv' && <InvoiceView invoice={invoice} />}
+        {tab === 'ship' && <p className="empty">Bagian ini dibangun di langkah berikutnya.</p>}
       </main>
     </>
   )
