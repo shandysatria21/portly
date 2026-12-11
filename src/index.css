@@ -52,3 +52,4 @@ th.r{text-align:right}
 .tl li.now::before{border-color:var(--acc);background:var(--sig)}
 .login{max-width:380px;margin:12vh auto 0}
 .spacer{margin-left:auto}
+.err{color:#b3372f;font-size:13px;margin:0 0 12px}
