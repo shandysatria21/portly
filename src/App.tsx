@@ -2,9 +2,10 @@ import { useState } from 'react'
 import Calculator from './components/Calculator'
 import InvoiceView from './components/InvoiceView'
 import Quotation from './components/Quotation'
+import ShipmentView from './components/ShipmentView'
 import { calcPrice } from './lib/calc'
 import { today } from './lib/format'
-import type { Deal, Invoice, QStatus } from './types'
+import type { Deal, Invoice, QStatus, Shipment } from './types'
 
 const TABS = [
   ['calc', 'Kalkulator harga'],
@@ -27,10 +28,19 @@ export default function App() {
   const [deal, setDeal] = useState<Deal>(initialDeal)
   const [qStatus, setQStatus] = useState<QStatus>(0)
   const [invoice, setInvoice] = useState<Invoice | null>(null)
+  const [shipment, setShipment] = useState<Shipment | null>(null)
 
   const patch = (p: Partial<Deal>) => setDeal((d) => ({ ...d, ...p }))
 
   const issueInvoice = () => {
+    const advanceShipment = () =>
+  setShipment((s) => {
+    if (!s || s.step >= 6) return s
+    const next = s.step + 1
+    const dates = [...s.dates]
+    dates[next] = today()
+    return { step: next, dates }
+  })
     setInvoice({
       no: 'INV-2026-0001',
       date: today(),
@@ -41,6 +51,7 @@ export default function App() {
       qty: deal.qty,
       incoterm: deal.incoterm,
     })
+    setShipment({ step: 0, dates: [today()] })
     setTab('inv')
   }
 
@@ -63,7 +74,8 @@ export default function App() {
             onStatus={setQStatus} onIssue={issueInvoice} />
         )}
         {tab === 'inv' && <InvoiceView invoice={invoice} />}
-        {tab === 'ship' && <p className="empty">Bagian ini dibangun di langkah berikutnya.</p>}
+        {tab === 'ship' && (<ShipmentView invoice={invoice} shipment={shipment} onAdvance={advanceShipment} />
+        )}
       </main>
     </>
   )

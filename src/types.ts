@@ -18,3 +18,8 @@ export interface Invoice {
   qty: number
   incoterm: Incoterm
 }
+
+export interface Shipment {
+  step: number // indeks tahap saat ini
+  dates: string[] // tanggal tiap tahap yang sudah dicapai
+}
