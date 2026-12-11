@@ -1,10 +1,13 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import type { Session } from '@supabase/supabase-js'
 import Calculator from './components/Calculator'
 import InvoiceView from './components/InvoiceView'
+import Login from './components/Login'
 import Quotation from './components/Quotation'
 import ShipmentView from './components/ShipmentView'
 import { calcPrice } from './lib/calc'
 import { today } from './lib/format'
+import { supabase } from './lib/supabase'
 import type { Deal, Invoice, QStatus, Shipment } from './types'
 
 const TABS = [
@@ -24,15 +27,26 @@ const initialDeal: Deal = {
 }
 
 export default function App() {
+  const [session, setSession] = useState<Session | null>(null)
+  const [ready, setReady] = useState(false)
   const [tab, setTab] = useState<Tab>('calc')
   const [deal, setDeal] = useState<Deal>(initialDeal)
   const [qStatus, setQStatus] = useState<QStatus>(0)
   const [invoice, setInvoice] = useState<Invoice | null>(null)
   const [shipment, setShipment] = useState<Shipment | null>(null)
 
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session)
+      setReady(true)
+    })
+    const { data } = supabase.auth.onAuthStateChange((_event, s) => setSession(s))
+    return () => data.subscription.unsubscribe()
+  }, [])
+
   const patch = (p: Partial<Deal>) => setDeal((d) => ({ ...d, ...p }))
 
-    const issueInvoice = () => {
+  const issueInvoice = () => {
     setInvoice({
       no: 'INV-2026-0001',
       date: today(),
@@ -56,6 +70,9 @@ export default function App() {
       return { step: next, dates }
     })
 
+  if (!ready) return null
+  if (!session) return <main><Login /></main>
+
   return (
     <>
       <header>
@@ -67,6 +84,7 @@ export default function App() {
             </button>
           ))}
         </nav>
+        <button className="btn spacer" onClick={() => supabase.auth.signOut()}>Keluar</button>
       </header>
       <main>
         {tab === 'calc' && <Calculator deal={deal} onChange={patch} />}
@@ -75,7 +93,8 @@ export default function App() {
             onStatus={setQStatus} onIssue={issueInvoice} />
         )}
         {tab === 'inv' && <InvoiceView invoice={invoice} />}
-        {tab === 'ship' && (<ShipmentView invoice={invoice} shipment={shipment} onAdvance={advanceShipment} />
+        {tab === 'ship' && (
+          <ShipmentView invoice={invoice} shipment={shipment} onAdvance={advanceShipment} />
         )}
       </main>
     </>

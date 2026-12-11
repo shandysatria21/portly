@@ -50,3 +50,5 @@ th.r{text-align:right}
 .tl li.done::before{background:#2b7a4b;border-color:#2b7a4b}
 .tl li.now{font-weight:800;color:var(--ink)}
 .tl li.now::before{border-color:var(--acc);background:var(--sig)}
+.login{max-width:380px;margin:12vh auto 0}
+.spacer{margin-left:auto}
