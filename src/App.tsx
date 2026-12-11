@@ -32,15 +32,7 @@ export default function App() {
 
   const patch = (p: Partial<Deal>) => setDeal((d) => ({ ...d, ...p }))
 
-  const issueInvoice = () => {
-    const advanceShipment = () =>
-  setShipment((s) => {
-    if (!s || s.step >= 6) return s
-    const next = s.step + 1
-    const dates = [...s.dates]
-    dates[next] = today()
-    return { step: next, dates }
-  })
+    const issueInvoice = () => {
     setInvoice({
       no: 'INV-2026-0001',
       date: today(),
@@ -54,6 +46,15 @@ export default function App() {
     setShipment({ step: 0, dates: [today()] })
     setTab('inv')
   }
+
+  const advanceShipment = () =>
+    setShipment((s) => {
+      if (!s || s.step >= 6) return s
+      const next = s.step + 1
+      const dates = [...s.dates]
+      dates[next] = today()
+      return { step: next, dates }
+    })
 
   return (
     <>
