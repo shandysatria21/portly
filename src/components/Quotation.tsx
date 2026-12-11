@@ -1,0 +1,49 @@
+import { calcPrice } from '../lib/calc'
+import { num, today, usd } from '../lib/format'
+import type { Deal, QStatus } from '../types'
+import DocMeta from './DocMeta'
+
+const LABELS = ['Draft', 'Terkirim', 'Disetujui']
+
+interface Props {
+  deal: Deal
+  status: QStatus
+  hasInvoice: boolean
+  onStatus: (s: QStatus) => void
+  onIssue: () => void
+}
+
+export default function Quotation({ deal, status, hasInvoice, onStatus, onIssue }: Props) {
+  const r = calcPrice(deal)
+  return (
+    <div className="card doc">
+      <div className="dochead">
+        <b>Quotation</b>
+        <span className={'chip' + (status === 2 ? ' ok' : '')}>{LABELS[status]}</span>
+      </div>
+      <DocMeta buyer={deal.buyer} port={deal.port} no="QT-2026-0001" date={today()} />
+      <table>
+        <thead>
+          <tr><th>Deskripsi</th><th className="r">Jumlah</th><th className="r">Harga/kg</th><th className="r">Total</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>{deal.product} ({deal.incoterm} {deal.port.split(',')[0]})</td>
+            <td className="r">{num(deal.qty)} kg</td>
+            <td className="r">USD {num(r.perUnit, 3)}</td>
+            <td className="r">{usd(r.total)}</td>
+          </tr>
+          <tr className="tot"><td colSpan={3}>Total</td><td className="r">{usd(r.total)}</td></tr>
+        </tbody>
+      </table>
+      <p className="sub" style={{ marginTop: 12 }}>
+        Berlaku 14 hari. Pembayaran: 30% di muka, 70% sebelum pengiriman.
+      </p>
+      <div className="bar">
+        <button className="btn" disabled={status !== 0} onClick={() => onStatus(1)}>Tandai terkirim</button>
+        <button className="btn" disabled={status !== 1} onClick={() => onStatus(2)}>Buyer menyetujui</button>
+        <button className="btn pri" disabled={status !== 2 || hasInvoice} onClick={onIssue}>Terbitkan invoice</button>
+      </div>
+    </div>
+  )
+}
