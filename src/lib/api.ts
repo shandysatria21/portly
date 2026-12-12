@@ -109,9 +109,12 @@ export async function loadDeal(id: string): Promise<DealData> {
     if (sh.data) {
       shipmentId = sh.data.id
       shipment = {
-        step: sh.data.step, dates: sh.data.dates,
-        details: rowToDetails(sh.data), packing: rowToPacking(sh.data),
+        step: sh.data.step,
+        dates: sh.data.dates,
+        details: rowToDetails(sh.data),
+        packing: rowToPacking(sh.data),
       }
+    }
   }
 
   return {
