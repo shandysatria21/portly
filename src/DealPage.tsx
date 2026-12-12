@@ -2,16 +2,17 @@ import { useEffect, useState } from 'react'
 import Calculator from './components/Calculator'
 import IconButton from './components/IconButton'
 import InvoiceView from './components/InvoiceView'
+import PackingView from './components/PackingView'
 import Quotation from './components/Quotation'
 import ShipmentView from './components/ShipmentView'
 import {
   createDeal, createInvoice, deleteDeal, emptyProfile, loadCustomers, loadDeal,
-  loadProducts, loadProfile, saveDeal, saveShipment, saveShipmentDetails,
+  loadProducts, loadProfile, saveDeal, savePacking, saveShipment, saveShipmentDetails,
 } from './lib/api'
-import { emptyDetails } from './lib/defaults'
+import { emptyDetails, emptyPacking } from './lib/defaults'
 import { today } from './lib/format'
 import type {
-  Customer, Deal, Invoice, Product, Profile, QStatus, ShipDetails, Shipment,
+  Customer, Deal, Invoice, PackingDetails, Product, Profile, QStatus, ShipDetails, Shipment,
 } from './types'
 
 const TABS = [
@@ -19,6 +20,7 @@ const TABS = [
   ['qt', 'Quotation'],
   ['inv', 'Invoice'],
   ['ship', 'Shipment'],
+  ['pack', 'Packing list'],
 ] as const
 type Tab = (typeof TABS)[number][0]
 
@@ -134,7 +136,7 @@ export default function DealPage({ dealId, onBack, onOpen, onCreate }: Props) {
     try {
       const r = await createInvoice(dealId, deal)
       setInvoice(r.invoice)
-      setShipment({ step: 0, dates: [today()], details: emptyDetails })
+      setShipment({ step: 0, dates: [today()], details: emptyDetails, packing: emptyPacking })
       setShipmentId(r.shipmentId)
       setTab('inv')
     } catch (e) {
@@ -158,6 +160,14 @@ export default function DealPage({ dealId, onBack, onOpen, onCreate }: Props) {
     }
     await saveShipmentDetails(shipmentId, d)
     setShipment({ ...shipment, details: d })
+  }
+
+  const savePack = async (p: PackingDetails) => {
+    if (!shipmentId || !shipment) {
+      throw new Error('Data shipment belum siap, muat ulang halaman')
+    }
+    await savePacking(shipmentId, p)
+    setShipment({ ...shipment, packing: p })
   }
 
   if (loading) return <p className="empty">Memuat data...</p>
@@ -210,6 +220,10 @@ export default function DealPage({ dealId, onBack, onOpen, onCreate }: Props) {
       {tab === 'ship' && (
         <ShipmentView invoice={invoice} shipment={shipment}
           onAdvance={advanceShipment} onSaveDetails={saveDetails} />
+      )}
+      {tab === 'pack' && (
+        <PackingView invoice={invoice} shipment={shipment}
+          seller={invoice?.seller ?? profile} onSave={savePack} />
       )}
     </>
   )

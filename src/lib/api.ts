@@ -2,7 +2,7 @@ import { supabase } from './supabase'
 import { calcPrice } from './calc'
 import { today } from './format'
 import type {
-  Customer, Deal, Invoice, Product, Profile, QStatus, ShipDetails, Shipment,
+  Customer, Deal, Invoice, PackingDetails, Product, Profile, QStatus, ShipDetails, Shipment,
 } from '../types'
 
 export interface DealSummary {
@@ -108,8 +108,10 @@ export async function loadDeal(id: string): Promise<DealData> {
     if (sh.error) throw sh.error
     if (sh.data) {
       shipmentId = sh.data.id
-      shipment = { step: sh.data.step, dates: sh.data.dates, details: rowToDetails(sh.data) }
-    }
+      shipment = {
+        step: sh.data.step, dates: sh.data.dates,
+        details: rowToDetails(sh.data), packing: rowToPacking(sh.data),
+      }
   }
 
   return {
@@ -277,4 +279,36 @@ export async function deleteDeal(id: string) {
   const { data, error } = await supabase.from('deals').delete().eq('id', id).select('id')
   if (error) throw error
   if (!data || data.length === 0) throw new Error('Quotation tidak bisa dihapus')
+}
+
+function rowToPacking(r: Record<string, unknown>): PackingDetails {
+  const s = (v: unknown) => (v === null || v === undefined ? '' : String(v))
+  return {
+    packType: s(r.pack_type), packCount: s(r.pack_count),
+    netKg: s(r.net_kg), grossKg: s(r.gross_kg), cbm: s(r.cbm), marks: s(r.marks),
+  }
+}
+
+export async function savePacking(id: string, p: PackingDetails) {
+  const n = (s: string, label: string) => {
+    if (s.trim() === '') return null
+    const v = Number(s)
+    if (Number.isNaN(v) || v < 0) throw new Error(`${label} harus berupa angka`)
+    return v
+  }
+  const count = n(p.packCount, 'Jumlah kemasan')
+  const { data, error } = await supabase
+    .from('shipments')
+    .update({
+      pack_type: p.packType,
+      pack_count: count === null ? null : Math.round(count),
+      net_kg: n(p.netKg, 'Berat bersih'),
+      gross_kg: n(p.grossKg, 'Berat kotor'),
+      cbm: n(p.cbm, 'Volume'),
+      marks: p.marks,
+    })
+    .eq('id', id)
+    .select('id')
+  if (error) throw error
+  if (!data || data.length === 0) throw new Error('Tidak ada baris shipment yang diperbarui')
 }

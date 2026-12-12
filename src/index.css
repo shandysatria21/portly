@@ -158,6 +158,8 @@ input:disabled,select:disabled{opacity:.7;cursor:not-allowed}
   .side-nav button{padding:10px}
 }
 
+.sep{border:0;border-top:1px solid var(--line);margin:18px 0}
+
 @media print{
   @page{size:A4;margin:16mm}
   :root{--bg:#fff;--card:#fff;--ink:#000;--mut:#444;--line:#bbb;--soft:#fff;--acc:#000;color-scheme:light}

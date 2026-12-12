@@ -24,6 +24,7 @@ export interface Shipment {
   step: number // indeks tahap saat ini
   dates: string[] // tanggal tiap tahap yang sudah dicapai
   details: ShipDetails
+  packing: PackingDetails
 }
 
 export interface Profile {
@@ -60,4 +61,13 @@ export interface ShipDetails {
   vessel: string
   etd: string
   eta: string
+}
+
+export interface PackingDetails {
+  packType: string
+  packCount: string
+  netKg: string
+  grossKg: string
+  cbm: string
+  marks: string
 }

@@ -1,4 +1,4 @@
-import type { Deal, ShipDetails } from '../types'
+import type { Deal, PackingDetails, ShipDetails } from '../types'
 
 export const initialDeal: Deal = {
   buyer: 'Tokyo Foods Co., Ltd.', port: 'Tokyo, Japan',
@@ -9,3 +9,6 @@ export const initialDeal: Deal = {
 }
 
 export const emptyDetails: ShipDetails = { blNo: '', containerNo: '', vessel: '', etd: '', eta: '' }
+export const emptyPacking: PackingDetails = {
+  packType: '', packCount: '', netKg: '', grossKg: '', cbm: '', marks: '',
+}
