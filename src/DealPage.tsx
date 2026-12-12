@@ -129,8 +129,10 @@ export default function DealPage({ dealId, onBack, onOpen }: Props) {
     saveShipment(shipmentId, updated).catch((e: Error) => setError(e.message))
   }
 
-  const saveDetails = async (d: ShipDetails) => {
-    if (!shipmentId || !shipment) return
+    const saveDetails = async (d: ShipDetails) => {
+    if (!shipmentId || !shipment) {
+      throw new Error('Data shipment belum siap, muat ulang halaman')
+    }
     await saveShipmentDetails(shipmentId, d)
     setShipment({ ...shipment, details: d })
   }

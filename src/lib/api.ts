@@ -253,9 +253,16 @@ function rowToDetails(r: Record<string, unknown>): ShipDetails {
 }
 
 export async function saveShipmentDetails(id: string, d: ShipDetails) {
-  const { error } = await supabase.from('shipments').update({
-    bl_no: d.blNo, container_no: d.containerNo, vessel: d.vessel,
-    etd: d.etd || null, eta: d.eta || null,
-  }).eq('id', id)
+  const { data, error } = await supabase
+    .from('shipments')
+    .update({
+      bl_no: d.blNo, container_no: d.containerNo, vessel: d.vessel,
+      etd: d.etd || null, eta: d.eta || null,
+    })
+    .eq('id', id)
+    .select('id')
   if (error) throw error
+  if (!data || data.length === 0) {
+    throw new Error('Tidak ada baris shipment yang diperbarui')
+  }
 }
