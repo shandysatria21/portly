@@ -1,9 +1,23 @@
 import { supabase } from './supabase'
+import { calcPrice } from './calc'
 import { today } from './format'
 import type { Deal, Invoice, QStatus, Shipment } from '../types'
 
-export interface Workspace {
-  dealId: string
+export interface DealSummary {
+  id: string
+  quoteNo: string
+  status: QStatus
+  buyer: string
+  product: string
+  incoterm: Deal['incoterm']
+  total: number
+  invoiceNo: string | null
+  createdAt: string
+}
+
+export interface DealData {
+  quoteNo: string
+  date: string
   deal: Deal
   qStatus: QStatus
   invoice: Invoice | null
@@ -12,7 +26,7 @@ export interface Workspace {
 }
 
 const fmtDate = (iso: string) =>
-  new Date(iso + 'T00:00:00').toLocaleDateString('id-ID', {
+  new Date(iso.slice(0, 10) + 'T00:00:00').toLocaleDateString('id-ID', {
     day: 'numeric', month: 'short', year: 'numeric',
   })
 
@@ -28,20 +42,50 @@ function rowToDeal(r: Record<string, unknown>): Deal {
   }
 }
 
-async function doLoad(initial: Deal): Promise<Workspace> {
-  const found = await supabase
-    .from('deals').select('*').order('created_at', { ascending: false }).limit(1).maybeSingle()
-  if (found.error) throw found.error
-
-  let row = found.data
-  if (!row) {
-    const created = await supabase
-      .from('deals').insert({ quote_no: 'QT-2026-0001', status: 0, ...initial }).select().single()
-    if (created.error) throw created.error
-    row = created.data
+function rowToInvoice(i: Record<string, unknown>): Invoice {
+  return {
+    no: String(i.invoice_no), date: fmtDate(String(i.issued_at)),
+    total: Number(i.total_usd), buyer: String(i.buyer), port: String(i.port),
+    product: String(i.product), qty: Number(i.qty),
+    incoterm: i.incoterm as Invoice['incoterm'],
   }
+}
 
-  const inv = await supabase.from('invoices').select('*').eq('deal_id', row.id).maybeSingle()
+export async function listDeals(): Promise<DealSummary[]> {
+  const { data, error } = await supabase
+    .from('deals')
+    .select('*, invoices(invoice_no)')
+    .order('created_at', { ascending: false })
+  if (error) throw error
+  return (data ?? []).map((r) => {
+    const deal = rowToDeal(r)
+    return {
+      id: r.id,
+      quoteNo: r.quote_no,
+      status: r.status as QStatus,
+      buyer: deal.buyer,
+      product: deal.product,
+      incoterm: deal.incoterm,
+      total: calcPrice(deal).total,
+      invoiceNo: r.invoices?.[0]?.invoice_no ?? null,
+      createdAt: fmtDate(r.created_at),
+    }
+  })
+}
+
+export async function createDeal(initial: Deal): Promise<string> {
+  const { data, error } = await supabase
+    .from('deals').insert({ status: 0, ...initial }).select('id').single()
+  if (error || !data) throw error ?? new Error('Quotation gagal dibuat')
+  return data.id
+}
+
+export async function loadDeal(id: string): Promise<DealData> {
+  const found = await supabase.from('deals').select('*').eq('id', id).single()
+  if (found.error) throw found.error
+  const row = found.data
+
+  const inv = await supabase.from('invoices').select('*').eq('deal_id', id).maybeSingle()
   if (inv.error) throw inv.error
 
   let invoice: Invoice | null = null
@@ -49,13 +93,8 @@ async function doLoad(initial: Deal): Promise<Workspace> {
   let shipmentId: string | null = null
 
   if (inv.data) {
-    const i = inv.data
-    invoice = {
-      no: i.invoice_no, date: fmtDate(i.issued_at), total: Number(i.total_usd),
-      buyer: i.buyer, port: i.port, product: i.product,
-      qty: Number(i.qty), incoterm: i.incoterm,
-    }
-    const sh = await supabase.from('shipments').select('*').eq('invoice_id', i.id).maybeSingle()
+    invoice = rowToInvoice(inv.data)
+    const sh = await supabase.from('shipments').select('*').eq('invoice_id', inv.data.id).maybeSingle()
     if (sh.error) throw sh.error
     if (sh.data) {
       shipmentId = sh.data.id
@@ -64,17 +103,10 @@ async function doLoad(initial: Deal): Promise<Workspace> {
   }
 
   return {
-    dealId: row.id, deal: rowToDeal(row), qStatus: row.status as QStatus,
+    quoteNo: row.quote_no, date: fmtDate(row.created_at),
+    deal: rowToDeal(row), qStatus: row.status as QStatus,
     invoice, shipment, shipmentId,
   }
-}
-
-// Berbagi satu proses saat dipanggil dua kali bersamaan (React dev mode),
-// supaya deal pertama tidak terbuat ganda.
-let inflight: Promise<Workspace> | null = null
-export function loadWorkspace(initial: Deal): Promise<Workspace> {
-  inflight ??= doLoad(initial).finally(() => { inflight = null })
-  return inflight
 }
 
 export async function saveDeal(id: string, deal: Deal, status: QStatus) {
@@ -82,18 +114,21 @@ export async function saveDeal(id: string, deal: Deal, status: QStatus) {
   if (error) throw error
 }
 
-export async function createInvoice(dealId: string, inv: Invoice): Promise<string> {
+export async function createInvoice(
+  dealId: string,
+  d: Deal,
+): Promise<{ invoice: Invoice; shipmentId: string }> {
   const made = await supabase.from('invoices').insert({
-    deal_id: dealId, invoice_no: inv.no, total_usd: inv.total,
-    buyer: inv.buyer, port: inv.port, product: inv.product,
-    qty: inv.qty, incoterm: inv.incoterm,
-  }).select('id').single()
+    deal_id: dealId, total_usd: calcPrice(d).total,
+    buyer: d.buyer, port: d.port, product: d.product, qty: d.qty, incoterm: d.incoterm,
+  }).select('*').single()
   if (made.error || !made.data) throw made.error ?? new Error('Invoice gagal dibuat')
 
   const sh = await supabase.from('shipments')
     .insert({ invoice_id: made.data.id, step: 0, dates: [today()] }).select('id').single()
   if (sh.error || !sh.data) throw sh.error ?? new Error('Shipment gagal dibuat')
-  return sh.data.id
+
+  return { invoice: rowToInvoice(made.data), shipmentId: sh.data.id }
 }
 
 export async function saveShipment(id: string, s: Shipment) {

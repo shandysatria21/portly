@@ -53,3 +53,9 @@ th.r{text-align:right}
 .login{max-width:380px;margin:12vh auto 0}
 .spacer{margin-left:auto}
 .err{color:#b3372f;font-size:13px;margin:0 0 12px}
+.link{background:none;border:0;color:var(--acc);font:inherit;font-weight:700;cursor:pointer;padding:0}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.scroll{overflow-x:auto}
+.mut{color:var(--mut);font-size:12px}
+.crumb{display:flex;align-items:baseline;gap:14px;margin-bottom:10px}
+.subnav{display:flex;gap:4px;overflow-x:auto;margin-bottom:16px;border-bottom:1px solid var(--line);padding-bottom:8px}

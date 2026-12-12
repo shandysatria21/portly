@@ -11,9 +11,11 @@ interface Props {
   hasInvoice: boolean
   onStatus: (s: QStatus) => void
   onIssue: () => void
+  quoteNo: string
+  date: string
 }
 
-export default function Quotation({ deal, status, hasInvoice, onStatus, onIssue }: Props) {
+export default function Quotation({ deal, status, hasInvoice, quoteNo, date, onStatus, onIssue }: Props) {
   const r = calcPrice(deal)
   return (
     <div className="card doc">
@@ -21,7 +23,7 @@ export default function Quotation({ deal, status, hasInvoice, onStatus, onIssue 
         <b>Quotation</b>
         <span className={'chip' + (status === 2 ? ' ok' : '')}>{LABELS[status]}</span>
       </div>
-      <DocMeta buyer={deal.buyer} port={deal.port} no="QT-2026-0001" date={today()} />
+      <DocMeta buyer={deal.buyer} port={deal.port} no={quoteNo} date={date} />
       <table>
         <thead>
           <tr><th>Deskripsi</th><th className="r">Jumlah</th><th className="r">Harga/kg</th><th className="r">Total</th></tr>
