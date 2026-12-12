@@ -1,4 +1,4 @@
-import { num, usd } from '../lib/format'
+import { num, printAs, usd } from '../lib/format'
 import type { Invoice } from '../types'
 import DocMeta from './DocMeta'
 
@@ -31,6 +31,9 @@ export default function InvoiceView({ invoice }: { invoice: Invoice | null }) {
       <p className="sub" style={{ marginTop: 12 }}>
         Harga dikunci saat invoice terbit, jadi perubahan di kalkulator tidak memengaruhi dokumen ini.
       </p>
+      <div className="bar">
+        <button className="btn" onClick={() => printAs(i.no)}>Cetak / simpan PDF</button>
+      </div>
     </div>
   )
 }

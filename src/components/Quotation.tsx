@@ -1,5 +1,5 @@
 import { calcPrice } from '../lib/calc'
-import { num, usd } from '../lib/format'
+import { num, printAs, usd } from '../lib/format'
 import type { Deal, QStatus } from '../types'
 import DocMeta from './DocMeta'
 
@@ -42,6 +42,7 @@ export default function Quotation({ deal, status, hasInvoice, quoteNo, date, onS
         Berlaku 14 hari. Pembayaran: 30% di muka, 70% sebelum pengiriman.
       </p>
       <div className="bar">
+        <button className="btn" onClick={() => printAs(quoteNo)}>Cetak / simpan PDF</button>
         <button className="btn" disabled={status !== 0} onClick={() => onStatus(1)}>Tandai terkirim</button>
         <button className="btn" disabled={status !== 1} onClick={() => onStatus(2)}>Buyer menyetujui</button>
         <button className="btn pri" disabled={status !== 2 || hasInvoice} onClick={onIssue}>Terbitkan invoice</button>

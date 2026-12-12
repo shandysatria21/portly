@@ -61,3 +61,12 @@ th.r{text-align:right}
 .subnav{display:flex;gap:4px;overflow-x:auto;margin-bottom:16px;border-bottom:1px solid var(--line);padding-bottom:8px}
 .notice{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin-bottom:14px;font-size:13px}
 input:disabled,select:disabled{opacity:.7;cursor:not-allowed}
+@media print{
+  @page{size:A4;margin:16mm}
+  :root{--bg:#fff;--card:#fff;--ink:#000;--mut:#444;--line:#bbb;--soft:#fff;--acc:#000;color-scheme:light}
+  body{background:#fff;color:#000}
+  header,.crumb,.subnav,.notice,.err,.bar{display:none!important}
+  main{max-width:none;padding:0}
+  .doc{max-width:none;border:0;padding:0;box-shadow:none}
+  .chip{border:1px solid #999;background:none;color:#000}
+}
