@@ -266,3 +266,9 @@ export async function saveShipmentDetails(id: string, d: ShipDetails) {
     throw new Error('Tidak ada baris shipment yang diperbarui')
   }
 }
+
+export async function loadShipmentSteps(): Promise<number[]> {
+  const { data, error } = await supabase.from('shipments').select('step')
+  if (error) throw error
+  return (data ?? []).map((r) => Number(r.step))
+}

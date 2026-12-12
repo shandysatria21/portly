@@ -1,5 +1,7 @@
 import { useState } from 'react'
+import Dashboard from './components/Dashboard'
 import DealList from './components/DealList'
+import Icon from './components/Icon'
 import MasterPage from './components/MasterPage'
 import ProfilePage from './components/ProfilePage'
 import DealPage from './DealPage'
@@ -10,26 +12,40 @@ import {
 import { initialDeal } from './lib/defaults'
 import { supabase } from './lib/supabase'
 
-type Page = 'deals' | 'customers' | 'products' | 'profile'
+type Page = 'dashboard' | 'deals' | 'customers' | 'products' | 'profile'
 
-const NAV: [Page, string][] = [
-  ['deals', 'Quotation'],
-  ['customers', 'Buyer'],
-  ['products', 'Produk'],
-  ['profile', 'Profil perusahaan'],
+const NAV: [Page, string, string][] = [
+  ['dashboard', 'Dashboard', 'dashboard'],
+  ['deals', 'Quotation', 'quote'],
+  ['customers', 'Buyer', 'buyer'],
+  ['products', 'Produk', 'product'],
+  ['profile', 'Profil perusahaan', 'building'],
 ]
 
-export default function Workspace() {
-  const [page, setPage] = useState<Page>('deals')
+const TITLES: Record<Page, string> = {
+  dashboard: 'Dashboard',
+  deals: 'Quotation',
+  customers: 'Buyer',
+  products: 'Produk',
+  profile: 'Profil perusahaan',
+}
+
+export default function Workspace({ email }: { email: string }) {
+  const [page, setPage] = useState<Page>('dashboard')
   const [activeId, setActiveId] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
   const [error, setError] = useState('')
+
+  const open = (id: string) => {
+    setPage('deals')
+    setActiveId(id)
+  }
 
   const create = async () => {
     setCreating(true)
     setError('')
     try {
-      setActiveId(await createDeal(initialDeal))
+      open(await createDeal(initialDeal))
     } catch (e) {
       setError((e as Error).message)
     } finally {
@@ -43,20 +59,40 @@ export default function Workspace() {
   }
 
   return (
-    <>
-      <header>
-        <div className="logo">Portly</div>
-        <nav>
-          {NAV.map(([id, label]) => (
+    <div className="shell">
+      <aside className="sidebar">
+        <div className="brand">
+          <span className="mark">P</span>
+          <div><b>Portly</b><small>Export management</small></div>
+        </div>
+        <nav className="side-nav">
+          {NAV.map(([id, label, icon]) => (
             <button key={id} className={page === id ? 'on' : ''} onClick={() => go(id)}>
+              <Icon name={icon} />
               {label}
             </button>
           ))}
         </nav>
-        <button className="btn spacer" onClick={() => supabase.auth.signOut()}>Keluar</button>
-      </header>
-      <main>
+        <div className="side-foot">
+          <div className="avatar">{(email[0] ?? '?').toUpperCase()}</div>
+          <div className="who" title={email}>{email}</div>
+          <button className="icon-btn" aria-label="Keluar" title="Keluar"
+            onClick={() => supabase.auth.signOut()}>
+            <Icon name="logout" />
+          </button>
+        </div>
+      </aside>
+
+      <section className="panel">
+        <div className="page-title">
+          <h1>{TITLES[page]}</h1>
+          {page === 'dashboard' && (
+            <button className="btn pri" onClick={create} disabled={creating}>Quotation baru</button>
+          )}
+        </div>
         {error && <p className="err">Ada masalah: {error}</p>}
+
+        {page === 'dashboard' && <Dashboard onOpen={open} onSeeAll={() => go('deals')} />}
         {page === 'profile' && <ProfilePage />}
         {page === 'customers' && (
           <MasterPage
@@ -95,7 +131,7 @@ export default function Workspace() {
         ) : (
           <DealList onOpen={setActiveId} onCreate={create} creating={creating} />
         ))}
-      </main>
-    </>
+      </section>
+    </div>
   )
 }

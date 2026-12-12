@@ -19,5 +19,5 @@ export default function App() {
 
   if (!ready) return null
   if (!session) return <main><Login /></main>
-  return <Workspace key={session.user.id} />
+    return <Workspace key={session.user.id} email={session.user.email ?? ''} />
 }
