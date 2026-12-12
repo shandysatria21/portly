@@ -37,6 +37,8 @@ export default function DealPage({ dealId, onBack, onOpen }: Props) {
   const [shipmentId, setShipmentId] = useState<string | null>(null)
   const [profile, setProfile] = useState<Profile>(emptyProfile)
   const [dealSeller, setDealSeller] = useState<Profile | null>(null)
+  const [customers, setCustomers] = useState<Customer[]>([])
+  const [products, setProducts] = useState<Product[]>([])
 
   const locked = qStatus > 0
   const seller = dealSeller ?? profile
