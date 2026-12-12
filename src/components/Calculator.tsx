@@ -5,6 +5,7 @@ import type { Deal } from '../types'
 interface Props {
   deal: Deal
   onChange: (patch: Partial<Deal>) => void
+  locked?: boolean
 }
 
 type Field = { key: keyof Deal; label: string; type: 'text' | 'number' | 'select'; full?: boolean }
@@ -35,7 +36,7 @@ const GROUPS: { title: string; fields: Field[] }[] = [
   ]},
 ]
 
-export default function Calculator({ deal, onChange }: Props) {
+export default function Calculator({ deal, onChange, locked }: Props) {
   const r = calcPrice(deal)
   const fx = deal.fx || 1
 
@@ -59,13 +60,14 @@ export default function Calculator({ deal, onChange }: Props) {
                 <div key={f.key} className={f.full ? 'full' : ''}>
                   <label htmlFor={f.key}>{f.label}</label>
                   {f.type === 'select' ? (
-                    <select id={f.key} value={deal.incoterm}
+                    <select id={f.key} disabled={locked} value={deal.incoterm}
                       onChange={(e) => onChange({ incoterm: e.target.value as Deal['incoterm'] })}>
                       <option>FOB</option><option>CNF</option><option>CIF</option>
                     </select>
                   ) : (
                     <input id={f.key} type={f.type} value={deal[f.key] as string | number}
                       onFocus={(e) => e.target.select()}
+                      disabled={locked}
                       onChange={(e) => onChange({
                         [f.key]: f.type === 'number' ? Number(e.target.value) || 0 : e.target.value,
                       } as Partial<Deal>)} />

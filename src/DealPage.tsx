@@ -3,7 +3,7 @@ import Calculator from './components/Calculator'
 import InvoiceView from './components/InvoiceView'
 import Quotation from './components/Quotation'
 import ShipmentView from './components/ShipmentView'
-import { createInvoice, loadDeal, saveDeal, saveShipment } from './lib/api'
+import { createDeal, createInvoice, loadDeal, saveDeal, saveShipment } from './lib/api'
 import { today } from './lib/format'
 import type { Deal, Invoice, QStatus, Shipment } from './types'
 
@@ -18,9 +18,10 @@ type Tab = (typeof TABS)[number][0]
 interface Props {
   dealId: string
   onBack: () => void
+  onOpen: (id: string) => void
 }
 
-export default function DealPage({ dealId, onBack }: Props) {
+export default function DealPage({ dealId, onBack, onOpen }: Props) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [tab, setTab] = useState<Tab>('calc')
@@ -31,6 +32,8 @@ export default function DealPage({ dealId, onBack }: Props) {
   const [invoice, setInvoice] = useState<Invoice | null>(null)
   const [shipment, setShipment] = useState<Shipment | null>(null)
   const [shipmentId, setShipmentId] = useState<string | null>(null)
+
+  const locked = qStatus > 0
 
   useEffect(() => {
     let cancelled = false
@@ -59,7 +62,10 @@ export default function DealPage({ dealId, onBack }: Props) {
     return () => clearTimeout(t)
   }, [dealId, deal, qStatus])
 
-  const patch = (p: Partial<Deal>) => setDeal((d) => (d ? { ...d, ...p } : d))
+  const patch = (p: Partial<Deal>) => {
+    if (locked) return
+    setDeal((d) => (d ? { ...d, ...p } : d))
+  }
 
   const goBack = async () => {
     if (deal) {
@@ -71,6 +77,15 @@ export default function DealPage({ dealId, onBack }: Props) {
       }
     }
     onBack()
+  }
+
+  const duplicate = async () => {
+    if (!deal) return
+    try {
+      onOpen(await createDeal(deal))
+    } catch (e) {
+      setError((e as Error).message)
+    }
   }
 
   const issueInvoice = async () => {
@@ -119,8 +134,17 @@ export default function DealPage({ dealId, onBack }: Props) {
           </button>
         ))}
       </nav>
+      {locked && (
+        <div className="notice">
+          <span>
+            Quotation ini sudah {qStatus === 1 ? 'terkirim' : 'disetujui'}, jadi angkanya dikunci
+            supaya sama dengan yang dilihat buyer.
+          </span>
+          <button className="btn" onClick={duplicate}>Duplikat untuk revisi</button>
+        </div>
+      )}
       {error && <p className="err">Ada masalah: {error}</p>}
-      {tab === 'calc' && <Calculator deal={deal} onChange={patch} />}
+      {tab === 'calc' && <Calculator deal={deal} onChange={patch} locked={locked} />}
       {tab === 'qt' && (
         <Quotation deal={deal} status={qStatus} hasInvoice={!!invoice}
           quoteNo={quoteNo} date={date} onStatus={setQStatus} onIssue={issueInvoice} />

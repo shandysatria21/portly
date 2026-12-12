@@ -31,7 +31,7 @@ export default function Workspace() {
       <main>
         {error && <p className="err">Ada masalah: {error}</p>}
         {activeId ? (
-          <DealPage key={activeId} dealId={activeId} onBack={() => setActiveId(null)} />
+          <DealPage key={activeId} dealId={activeId} onBack={() => setActiveId(null)} onOpen={setActiveId} />
         ) : (
           <DealList onOpen={setActiveId} onCreate={create} creating={creating} />
         )}
