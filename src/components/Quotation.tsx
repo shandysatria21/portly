@@ -1,5 +1,5 @@
 import { calcPrice } from '../lib/calc'
-import { num, today, usd } from '../lib/format'
+import { num, usd } from '../lib/format'
 import type { Deal, QStatus } from '../types'
 import DocMeta from './DocMeta'
 
