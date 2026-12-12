@@ -4,10 +4,11 @@ import InvoiceView from './components/InvoiceView'
 import Quotation from './components/Quotation'
 import ShipmentView from './components/ShipmentView'
 import {
-  createDeal, createInvoice, emptyProfile, loadDeal, loadProfile, saveDeal, saveShipment,
+  createDeal, createInvoice, emptyProfile, loadCustomers, loadDeal, loadProducts,
+  loadProfile, saveDeal, saveShipment,
 } from './lib/api'
 import { today } from './lib/format'
-import type { Deal, Invoice, Profile, QStatus, Shipment } from './types'
+import type { Customer, Deal, Invoice, Product, Profile, QStatus, Shipment } from './types'
 
 const TABS = [
   ['calc', 'Kalkulator harga'],
@@ -42,8 +43,13 @@ export default function DealPage({ dealId, onBack, onOpen }: Props) {
 
   useEffect(() => {
     let cancelled = false
-    Promise.all([loadDeal(dealId), loadProfile().catch(() => emptyProfile)])
-      .then(([d, prof]) => {
+        Promise.all([
+      loadDeal(dealId),
+      loadProfile().catch(() => emptyProfile),
+      loadCustomers().catch(() => [] as Customer[]),
+      loadProducts().catch(() => [] as Product[]),
+    ])
+      .then(([d, prof, cs, ps]) =>  {
         if (cancelled) return
         setQuoteNo(d.quoteNo)
         setDate(d.date)
@@ -54,6 +60,8 @@ export default function DealPage({ dealId, onBack, onOpen }: Props) {
         setShipment(d.shipment)
         setShipmentId(d.shipmentId)
         setProfile(prof)
+        setCustomers(cs)
+        setProducts(ps)
       })
       .catch((e: Error) => { if (!cancelled) setError(e.message) })
       .finally(() => { if (!cancelled) setLoading(false) })
@@ -151,7 +159,10 @@ export default function DealPage({ dealId, onBack, onOpen }: Props) {
         </div>
       )}
       {error && <p className="err">Ada masalah: {error}</p>}
-      {tab === 'calc' && <Calculator deal={deal} onChange={patch} locked={locked} />}
+            {tab === 'calc' && (
+        <Calculator deal={deal} onChange={patch} locked={locked}
+          customers={customers} products={products} />
+      )}
       {tab === 'qt' && (
         <Quotation deal={deal} status={qStatus} hasInvoice={!!invoice}
           quoteNo={quoteNo} date={date} seller={seller}

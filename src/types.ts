@@ -36,3 +36,19 @@ export interface Profile {
   bankAccountNo: string
   bankSwift: string
 }
+
+export type Customer = {
+  id: string
+  name: string
+  country: string
+  port: string
+  address: string
+  email: string
+}
+
+export type Product = {
+  id: string
+  name: string
+  hsCode: string
+  unitPrice: string
+}

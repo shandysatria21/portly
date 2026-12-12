@@ -1,7 +1,7 @@
 import { supabase } from './supabase'
 import { calcPrice } from './calc'
 import { today } from './format'
-import type { Deal, Invoice, Profile, QStatus, Shipment } from '../types'
+import type { Customer, Deal, Invoice, Product, Profile, QStatus, Shipment } from '../types'
 
 export interface DealSummary {
   id: string
@@ -180,5 +180,62 @@ export async function saveProfile(p: Profile) {
     },
     { onConflict: 'owner_id' },
   )
+  if (error) throw error
+}
+
+export async function loadCustomers(): Promise<Customer[]> {
+  const { data, error } = await supabase.from('customers').select('*').order('name')
+  if (error) throw error
+  return (data ?? []).map((r) => ({
+    id: r.id, name: r.name, country: r.country, port: r.port,
+    address: r.address, email: r.email,
+  }))
+}
+
+export async function saveCustomer(v: Record<string, string>) {
+  const row = {
+    name: (v.name ?? '').trim(), country: v.country ?? '', port: v.port ?? '',
+    address: v.address ?? '', email: v.email ?? '',
+  }
+  if (!row.name) throw new Error('Nama buyer wajib diisi')
+  if (v.id) {
+    const { error } = await supabase.from('customers').update(row).eq('id', v.id)
+    if (error) throw error
+  } else {
+    const { error } = await supabase.from('customers').insert(row)
+    if (error) throw error
+  }
+}
+
+export async function deleteCustomer(id: string) {
+  const { error } = await supabase.from('customers').delete().eq('id', id)
+  if (error) throw error
+}
+
+export async function loadProducts(): Promise<Product[]> {
+  const { data, error } = await supabase.from('products').select('*').order('name')
+  if (error) throw error
+  return (data ?? []).map((r) => ({
+    id: r.id, name: r.name, hsCode: r.hs_code, unitPrice: String(r.unit_price),
+  }))
+}
+
+export async function saveProduct(v: Record<string, string>) {
+  const row = {
+    name: (v.name ?? '').trim(), hs_code: v.hsCode ?? '',
+    unit_price: Number(v.unitPrice) || 0,
+  }
+  if (!row.name) throw new Error('Nama produk wajib diisi')
+  if (v.id) {
+    const { error } = await supabase.from('products').update(row).eq('id', v.id)
+    if (error) throw error
+  } else {
+    const { error } = await supabase.from('products').insert(row)
+    if (error) throw error
+  }
+}
+
+export async function deleteProduct(id: string) {
+  const { error } = await supabase.from('products').delete().eq('id', id)
   if (error) throw error
 }

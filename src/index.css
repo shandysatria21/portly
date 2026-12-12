@@ -75,3 +75,4 @@ textarea{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);b
 .letterhead b{font-size:16px}
 .pre{white-space:pre-line}
 .hint{font-size:12px;color:var(--mut);margin:0 0 12px}
+.picker{margin-bottom:10px}

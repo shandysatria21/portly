@@ -1,11 +1,13 @@
 import { calcPrice } from '../lib/calc'
 import { idr, num, usd } from '../lib/format'
-import type { Deal } from '../types'
+import type { Customer, Deal, Product } from '../types'
 
 interface Props {
   deal: Deal
   onChange: (patch: Partial<Deal>) => void
   locked?: boolean
+  customers?: Customer[]
+  products?: Product[]
 }
 
 type Field = { key: keyof Deal; label: string; type: 'text' | 'number' | 'select'; full?: boolean }
@@ -36,7 +38,7 @@ const GROUPS: { title: string; fields: Field[] }[] = [
   ]},
 ]
 
-export default function Calculator({ deal, onChange, locked }: Props) {
+export default function Calculator({ deal, onChange, locked, customers = [], products = [] }: Props) {
   const r = calcPrice(deal)
   const fx = deal.fx || 1
 
@@ -55,6 +57,26 @@ export default function Calculator({ deal, onChange, locked }: Props) {
         {GROUPS.map((g) => (
           <section key={g.title}>
             <h3>{g.title}</h3>
+            {g.title === 'Buyer' && customers.length > 0 && (
+              <select className="picker" aria-label="Pilih dari daftar buyer" disabled={locked} value=""
+                onChange={(e) => {
+                  const c = customers.find((x) => x.id === e.target.value)
+                  if (c) onChange({ buyer: c.name, port: c.port || deal.port })
+                }}>
+                <option value="">Pilih dari daftar buyer...</option>
+                {customers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+            )}
+            {g.title === 'Produk' && products.length > 0 && (
+              <select className="picker" aria-label="Pilih dari daftar produk" disabled={locked} value=""
+                onChange={(e) => {
+                  const p = products.find((x) => x.id === e.target.value)
+                  if (p) onChange({ product: p.name, unit: Number(p.unitPrice) || deal.unit })
+                }}>
+                <option value="">Pilih dari daftar produk...</option>
+                {products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+              </select>
+            )}
             <div className="row">
               {g.fields.map((f) => (
                 <div key={f.key} className={f.full ? 'full' : ''}>
