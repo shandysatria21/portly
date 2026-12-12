@@ -23,6 +23,7 @@ export interface Invoice {
 export interface Shipment {
   step: number // indeks tahap saat ini
   dates: string[] // tanggal tiap tahap yang sudah dicapai
+  details: ShipDetails
 }
 
 export interface Profile {
@@ -51,4 +52,12 @@ export type Product = {
   name: string
   hsCode: string
   unitPrice: string
+}
+
+export interface ShipDetails {
+  blNo: string
+  containerNo: string
+  vessel: string
+  etd: string
+  eta: string
 }

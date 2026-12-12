@@ -1,7 +1,9 @@
 import { supabase } from './supabase'
 import { calcPrice } from './calc'
 import { today } from './format'
-import type { Customer, Deal, Invoice, Product, Profile, QStatus, Shipment } from '../types'
+import type {
+  Customer, Deal, Invoice, Product, Profile, QStatus, ShipDetails, Shipment,
+} from '../types'
 
 export interface DealSummary {
   id: string
@@ -106,7 +108,7 @@ export async function loadDeal(id: string): Promise<DealData> {
     if (sh.error) throw sh.error
     if (sh.data) {
       shipmentId = sh.data.id
-      shipment = { step: sh.data.step, dates: sh.data.dates }
+      shipment = { step: sh.data.step, dates: sh.data.dates, details: rowToDetails(sh.data) }
     }
   }
 
@@ -237,5 +239,23 @@ export async function saveProduct(v: Record<string, string>) {
 
 export async function deleteProduct(id: string) {
   const { error } = await supabase.from('products').delete().eq('id', id)
+  if (error) throw error
+}
+
+function rowToDetails(r: Record<string, unknown>): ShipDetails {
+  return {
+    blNo: String(r.bl_no ?? ''),
+    containerNo: String(r.container_no ?? ''),
+    vessel: String(r.vessel ?? ''),
+    etd: r.etd ? String(r.etd) : '',
+    eta: r.eta ? String(r.eta) : '',
+  }
+}
+
+export async function saveShipmentDetails(id: string, d: ShipDetails) {
+  const { error } = await supabase.from('shipments').update({
+    bl_no: d.blNo, container_no: d.containerNo, vessel: d.vessel,
+    etd: d.etd || null, eta: d.eta || null,
+  }).eq('id', id)
   if (error) throw error
 }

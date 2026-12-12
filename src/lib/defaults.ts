@@ -1,4 +1,4 @@
-import type { Deal } from '../types'
+import type { Deal, ShipDetails } from '../types'
 
 export const initialDeal: Deal = {
   buyer: 'Tokyo Foods Co., Ltd.', port: 'Tokyo, Japan',
@@ -7,3 +7,5 @@ export const initialDeal: Deal = {
   trucking: 6500000, packing: 9000000, handling: 4000000, docs: 2500000,
   margin: 12, duty: 0, fx: 16200, freight: 2100, containers: 1, incoterm: 'CNF',
 }
+
+export const emptyDetails: ShipDetails = { blNo: '', containerNo: '', vessel: '', etd: '', eta: '' }

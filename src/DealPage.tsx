@@ -5,10 +5,11 @@ import Quotation from './components/Quotation'
 import ShipmentView from './components/ShipmentView'
 import {
   createDeal, createInvoice, emptyProfile, loadCustomers, loadDeal, loadProducts,
-  loadProfile, saveDeal, saveShipment,
+  loadProfile, saveDeal, saveShipment, saveShipmentDetails,
 } from './lib/api'
 import { today } from './lib/format'
-import type { Customer, Deal, Invoice, Product, Profile, QStatus, Shipment } from './types'
+import { emptyDetails } from './lib/defaults'
+import type { Customer, Deal, Invoice, Product, Profile, QStatus, ShipDetails, Shipment } from './types'
 
 const TABS = [
   ['calc', 'Kalkulator harga'],
@@ -110,7 +111,7 @@ export default function DealPage({ dealId, onBack, onOpen }: Props) {
     try {
       const r = await createInvoice(dealId, deal)
       setInvoice(r.invoice)
-      setShipment({ step: 0, dates: [today()] })
+      setShipment({ step: 0, dates: [today()], details: emptyDetails })
       setShipmentId(r.shipmentId)
       setTab('inv')
     } catch (e) {
@@ -119,11 +120,16 @@ export default function DealPage({ dealId, onBack, onOpen }: Props) {
   }
 
   const advanceShipment = () => {
+    const saveDetails = async (d: ShipDetails) => {
+    if (!shipmentId || !shipment) return
+    await saveShipmentDetails(shipmentId, d)
+    setShipment({ ...shipment, details: d })
+  }
     if (!shipment || !shipmentId || shipment.step >= 6) return
     const next = shipment.step + 1
     const dates = [...shipment.dates]
     dates[next] = today()
-    const updated = { step: next, dates }
+    const updated = { ...shipment, step: next, dates }
     setShipment(updated)
     saveShipment(shipmentId, updated).catch((e: Error) => setError(e.message))
   }
@@ -171,8 +177,9 @@ export default function DealPage({ dealId, onBack, onOpen }: Props) {
           onStatus={setQStatus} onIssue={issueInvoice} />
       )}
       {tab === 'inv' && <InvoiceView invoice={invoice} fallbackSeller={profile} />}
-      {tab === 'ship' && (
-        <ShipmentView invoice={invoice} shipment={shipment} onAdvance={advanceShipment} />
+            {tab === 'ship' && (
+        <ShipmentView invoice={invoice} shipment={shipment}
+          onAdvance={advanceShipment} onSaveDetails={saveDetails} />
       )}
     </>
   )

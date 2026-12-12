@@ -1,4 +1,7 @@
-import type { Invoice, Shipment } from '../types'
+import { useState } from 'react'
+import type { FormEvent } from 'react'
+import { emptyDetails } from '../lib/defaults'
+import type { Invoice, ShipDetails, Shipment } from '../types'
 
 const STEPS = [
   'Booking dikonfirmasi',
@@ -14,9 +17,21 @@ interface Props {
   invoice: Invoice | null
   shipment: Shipment | null
   onAdvance: () => void
+  onSaveDetails: (d: ShipDetails) => Promise<void>
 }
 
-export default function ShipmentView({ invoice, shipment, onAdvance }: Props) {
+const fmt = (iso: string) =>
+  iso
+    ? new Date(iso + 'T00:00:00').toLocaleDateString('id-ID', {
+        day: 'numeric', month: 'short', year: 'numeric',
+      })
+    : '-'
+
+export default function ShipmentView({ invoice, shipment, onAdvance, onSaveDetails }: Props) {
+  const [d, setD] = useState<ShipDetails>(shipment?.details ?? emptyDetails)
+  const [msg, setMsg] = useState('')
+  const [busy, setBusy] = useState(false)
+
   if (!invoice || !shipment) {
     return (
       <div className="card doc">
@@ -26,6 +41,20 @@ export default function ShipmentView({ invoice, shipment, onAdvance }: Props) {
   }
 
   const done = shipment.step >= STEPS.length - 1
+  const saved = shipment.details
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    setBusy(true)
+    setMsg('')
+    try {
+      await onSaveDetails(d)
+      setMsg('Tersimpan.')
+    } catch (err) {
+      setMsg('Gagal menyimpan: ' + (err as Error).message)
+    }
+    setBusy(false)
+  }
 
   return (
     <div className="card doc">
@@ -35,7 +64,47 @@ export default function ShipmentView({ invoice, shipment, onAdvance }: Props) {
           {done ? 'Selesai' : STEPS[shipment.step]}
         </span>
       </div>
-      <p className="sub">{invoice.product} ke {invoice.port}</p>
+      <p className="sub">
+        {invoice.product} ke {invoice.port}
+        {(saved.etd || saved.eta) && ` · ETD ${fmt(saved.etd)} · ETA ${fmt(saved.eta)}`}
+      </p>
+
+      <form onSubmit={submit}>
+        <h3>Detail pengiriman</h3>
+        <div className="row">
+          <div>
+            <label htmlFor="blNo">Nomor B/L</label>
+            <input id="blNo" type="text" value={d.blNo}
+              onChange={(e) => setD({ ...d, blNo: e.target.value })} />
+          </div>
+          <div>
+            <label htmlFor="containerNo">Nomor kontainer</label>
+            <input id="containerNo" type="text" value={d.containerNo}
+              onChange={(e) => setD({ ...d, containerNo: e.target.value })} />
+          </div>
+          <div className="full">
+            <label htmlFor="vessel">Nama kapal</label>
+            <input id="vessel" type="text" value={d.vessel}
+              onChange={(e) => setD({ ...d, vessel: e.target.value })} />
+          </div>
+          <div>
+            <label htmlFor="etd">ETD (berangkat)</label>
+            <input id="etd" type="date" value={d.etd}
+              onChange={(e) => setD({ ...d, etd: e.target.value })} />
+          </div>
+          <div>
+            <label htmlFor="eta">ETA (tiba)</label>
+            <input id="eta" type="date" value={d.eta}
+              onChange={(e) => setD({ ...d, eta: e.target.value })} />
+          </div>
+        </div>
+        <div className="bar">
+          <button className="btn" type="submit" disabled={busy}>Simpan detail</button>
+        </div>
+        {msg && <p className="sub" style={{ marginTop: 10 }}>{msg}</p>}
+      </form>
+
+      <h3>Status</h3>
       <ul className="tl">
         {STEPS.map((s, i) => {
           const state =
