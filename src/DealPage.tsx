@@ -3,9 +3,11 @@ import Calculator from './components/Calculator'
 import InvoiceView from './components/InvoiceView'
 import Quotation from './components/Quotation'
 import ShipmentView from './components/ShipmentView'
-import { createDeal, createInvoice, loadDeal, saveDeal, saveShipment } from './lib/api'
+import {
+  createDeal, createInvoice, emptyProfile, loadDeal, loadProfile, saveDeal, saveShipment,
+} from './lib/api'
 import { today } from './lib/format'
-import type { Deal, Invoice, QStatus, Shipment } from './types'
+import type { Deal, Invoice, Profile, QStatus, Shipment } from './types'
 
 const TABS = [
   ['calc', 'Kalkulator harga'],
@@ -32,21 +34,26 @@ export default function DealPage({ dealId, onBack, onOpen }: Props) {
   const [invoice, setInvoice] = useState<Invoice | null>(null)
   const [shipment, setShipment] = useState<Shipment | null>(null)
   const [shipmentId, setShipmentId] = useState<string | null>(null)
+  const [profile, setProfile] = useState<Profile>(emptyProfile)
+  const [dealSeller, setDealSeller] = useState<Profile | null>(null)
 
   const locked = qStatus > 0
+  const seller = dealSeller ?? profile
 
   useEffect(() => {
     let cancelled = false
-    loadDeal(dealId)
-      .then((d) => {
+    Promise.all([loadDeal(dealId), loadProfile().catch(() => emptyProfile)])
+      .then(([d, prof]) => {
         if (cancelled) return
         setQuoteNo(d.quoteNo)
         setDate(d.date)
         setDeal(d.deal)
         setQStatus(d.qStatus)
+        setDealSeller(d.seller)
         setInvoice(d.invoice)
         setShipment(d.shipment)
         setShipmentId(d.shipmentId)
+        setProfile(prof)
       })
       .catch((e: Error) => { if (!cancelled) setError(e.message) })
       .finally(() => { if (!cancelled) setLoading(false) })
@@ -147,9 +154,10 @@ export default function DealPage({ dealId, onBack, onOpen }: Props) {
       {tab === 'calc' && <Calculator deal={deal} onChange={patch} locked={locked} />}
       {tab === 'qt' && (
         <Quotation deal={deal} status={qStatus} hasInvoice={!!invoice}
-          quoteNo={quoteNo} date={date} onStatus={setQStatus} onIssue={issueInvoice} />
+          quoteNo={quoteNo} date={date} seller={seller}
+          onStatus={setQStatus} onIssue={issueInvoice} />
       )}
-      {tab === 'inv' && <InvoiceView invoice={invoice} />}
+      {tab === 'inv' && <InvoiceView invoice={invoice} fallbackSeller={profile} />}
       {tab === 'ship' && (
         <ShipmentView invoice={invoice} shipment={shipment} onAdvance={advanceShipment} />
       )}

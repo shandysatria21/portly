@@ -1,7 +1,8 @@
 import { calcPrice } from '../lib/calc'
 import { num, printAs, usd } from '../lib/format'
-import type { Deal, QStatus } from '../types'
+import type { Deal, Profile, QStatus } from '../types'
 import DocMeta from './DocMeta'
+import Letterhead from './Letterhead'
 
 const LABELS = ['Draft', 'Terkirim', 'Disetujui']
 
@@ -9,16 +10,20 @@ interface Props {
   deal: Deal
   status: QStatus
   hasInvoice: boolean
-  onStatus: (s: QStatus) => void
-  onIssue: () => void
   quoteNo: string
   date: string
+  seller: Profile
+  onStatus: (s: QStatus) => void
+  onIssue: () => void
 }
 
-export default function Quotation({ deal, status, hasInvoice, quoteNo, date, onStatus, onIssue }: Props) {
+export default function Quotation({
+  deal, status, hasInvoice, quoteNo, date, seller, onStatus, onIssue,
+}: Props) {
   const r = calcPrice(deal)
   return (
     <div className="card doc">
+      <Letterhead seller={seller} />
       <div className="dochead">
         <b>Quotation</b>
         <span className={'chip' + (status === 2 ? ' ok' : '')}>{LABELS[status]}</span>

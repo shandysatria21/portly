@@ -65,9 +65,13 @@ input:disabled,select:disabled{opacity:.7;cursor:not-allowed}
   @page{size:A4;margin:16mm}
   :root{--bg:#fff;--card:#fff;--ink:#000;--mut:#444;--line:#bbb;--soft:#fff;--acc:#000;color-scheme:light}
   body{background:#fff;color:#000}
-  header,.crumb,.subnav,.notice,.err,.bar{display:none!important}
+  header,.crumb,.subnav,.notice,.err,.bar,.no-print{display:none!important}
   main{max-width:none;padding:0}
   .doc{max-width:none;border:0;padding:0;box-shadow:none}
   .chip{border:1px solid #999;background:none;color:#000}
 }
 textarea{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);min-height:72px;resize:vertical}
+.letterhead{margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--line);font-size:13px}
+.letterhead b{font-size:16px}
+.pre{white-space:pre-line}
+.hint{font-size:12px;color:var(--mut);margin:0 0 12px}

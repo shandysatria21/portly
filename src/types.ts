@@ -17,6 +17,7 @@ export interface Invoice {
   product: string
   qty: number
   incoterm: Incoterm
+  seller: Profile | null
 }
 
 export interface Shipment {

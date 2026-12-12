@@ -20,6 +20,7 @@ export interface DealData {
   date: string
   deal: Deal
   qStatus: QStatus
+  seller: Profile | null
   invoice: Invoice | null
   shipment: Shipment | null
   shipmentId: string | null
@@ -42,12 +43,19 @@ function rowToDeal(r: Record<string, unknown>): Deal {
   }
 }
 
+// Salinan profil di quotation/invoice; kosong berarti belum pernah disalin
+function snapshotToProfile(v: unknown): Profile | null {
+  if (!v || typeof v !== 'object' || Object.keys(v).length === 0) return null
+  return rowToProfile(v as Record<string, unknown>)
+}
+
 function rowToInvoice(i: Record<string, unknown>): Invoice {
   return {
     no: String(i.invoice_no), date: fmtDate(String(i.issued_at)),
     total: Number(i.total_usd), buyer: String(i.buyer), port: String(i.port),
     product: String(i.product), qty: Number(i.qty),
     incoterm: i.incoterm as Invoice['incoterm'],
+    seller: snapshotToProfile(i.seller),
   }
 }
 
@@ -105,6 +113,7 @@ export async function loadDeal(id: string): Promise<DealData> {
   return {
     quoteNo: row.quote_no, date: fmtDate(row.created_at),
     deal: rowToDeal(row), qStatus: row.status as QStatus,
+    seller: row.status > 0 ? snapshotToProfile(row.seller) : null,
     invoice, shipment, shipmentId,
   }
 }
