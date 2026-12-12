@@ -89,9 +89,8 @@ export default function Workspace({ email }: { email: string }) {
         <div className="page-title">
           <h1>{TITLES[page]}</h1>
           {page === 'dashboard' && (
-          {page === 'dashboard' && (
-            <IconButton icon="plus" tone="pri" label="Quotation baru" onClick={create} disabled={creating} />
-          )}
+            <IconButton icon="plus" tone="pri" label="Quotation baru"
+              onClick={create} disabled={creating} />
           )}
         </div>
         {error && <p className="err">Ada masalah: {error}</p>}
@@ -131,7 +130,7 @@ export default function Workspace({ email }: { email: string }) {
           />
         )}
         {page === 'deals' && (activeId ? (
-        <DealPage key={activeId} dealId={activeId} onBack={() => setActiveId(null)}
+          <DealPage key={activeId} dealId={activeId} onBack={() => setActiveId(null)}
             onOpen={setActiveId} onCreate={create} />
         ) : (
           <DealList onOpen={setActiveId} onCreate={create} creating={creating} />
