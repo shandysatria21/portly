@@ -119,12 +119,7 @@ export default function DealPage({ dealId, onBack, onOpen }: Props) {
     }
   }
 
-  const advanceShipment = () => {
-    const saveDetails = async (d: ShipDetails) => {
-    if (!shipmentId || !shipment) return
-    await saveShipmentDetails(shipmentId, d)
-    setShipment({ ...shipment, details: d })
-  }
+    const advanceShipment = () => {
     if (!shipment || !shipmentId || shipment.step >= 6) return
     const next = shipment.step + 1
     const dates = [...shipment.dates]
@@ -132,6 +127,12 @@ export default function DealPage({ dealId, onBack, onOpen }: Props) {
     const updated = { ...shipment, step: next, dates }
     setShipment(updated)
     saveShipment(shipmentId, updated).catch((e: Error) => setError(e.message))
+  }
+
+  const saveDetails = async (d: ShipDetails) => {
+    if (!shipmentId || !shipment) return
+    await saveShipmentDetails(shipmentId, d)
+    setShipment({ ...shipment, details: d })
   }
 
   if (loading) return <p className="empty">Memuat data...</p>
