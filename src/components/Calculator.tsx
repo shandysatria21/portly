@@ -65,6 +65,7 @@ export default function Calculator({ deal, onChange }: Props) {
                     </select>
                   ) : (
                     <input id={f.key} type={f.type} value={deal[f.key] as string | number}
+                      onFocus={(e) => e.target.select()}
                       onChange={(e) => onChange({
                         [f.key]: f.type === 'number' ? Number(e.target.value) || 0 : e.target.value,
                       } as Partial<Deal>)} />
