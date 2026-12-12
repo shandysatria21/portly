@@ -160,6 +160,13 @@ input:disabled,select:disabled{opacity:.7;cursor:not-allowed}
 
 .sep{border:0;border-top:1px solid var(--line);margin:18px 0}
 
+.chart{width:100%;height:auto;display:block}
+.chart line{stroke:var(--line);stroke-width:1}
+.chart text{fill:var(--mut);font-size:11px;font-family:inherit}
+.chart .lbl{text-anchor:middle}
+.chart .a{fill:var(--s-sent)}
+.chart .b{fill:var(--s-inv)}
+
 @media print{
   @page{size:A4;margin:16mm}
   :root{--bg:#fff;--card:#fff;--ink:#000;--mut:#444;--line:#bbb;--soft:#fff;--acc:#000;color-scheme:light}

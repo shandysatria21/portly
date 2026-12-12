@@ -71,3 +71,9 @@ export interface PackingDetails {
   cbm: string
   marks: string
 }
+
+export interface MonthPoint {
+  label: string
+  a: number
+  b: number
+}

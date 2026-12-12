@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { listDeals, loadShipmentSteps } from '../lib/api'
 import type { DealSummary } from '../lib/api'
 import { usd } from '../lib/format'
+import type { MonthPoint } from '../types'
+import BarChart from './BarChart'
 import Icon from './Icon'
 
 const STATUS = ['Draft', 'Terkirim', 'Disetujui']
@@ -13,9 +15,27 @@ interface Props {
 
 const sum = (a: DealSummary[]) => a.reduce((t, d) => t + d.total, 0)
 
+// Nilai quotation per bulan (6 bulan terakhir), dan bagian yang sudah jadi invoice
+function buildMonthly(deals: DealSummary[]): MonthPoint[] {
+  const now = new Date()
+  const out: MonthPoint[] = []
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1)
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+    const inMonth = deals.filter((x) => x.createdIso.startsWith(key))
+    out.push({
+      label: d.toLocaleDateString('id-ID', { month: 'short' }),
+      a: sum(inMonth),
+      b: sum(inMonth.filter((x) => x.invoiceNo)),
+    })
+  }
+  return out
+}
+
 export default function Dashboard({ onOpen, onSeeAll }: Props) {
   const [deals, setDeals] = useState<DealSummary[] | null>(null)
   const [steps, setSteps] = useState<number[]>([])
+  const [monthly, setMonthly] = useState<MonthPoint[]>([])
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -25,6 +45,7 @@ export default function Dashboard({ onOpen, onSeeAll }: Props) {
         if (cancelled) return
         setDeals(d)
         setSteps(s)
+        setMonthly(buildMonthly(d))
       })
       .catch((e: Error) => {
         if (cancelled) return
@@ -98,13 +119,27 @@ export default function Dashboard({ onOpen, onSeeAll }: Props) {
         ))}
       </div>
 
+      <div className="card" style={{ marginBottom: 22 }}>
+        <div className="head">
+          <div>
+            <h2>Nilai per bulan</h2>
+            <p className="sub" style={{ margin: 0 }}>6 bulan terakhir, dalam USD.</p>
+          </div>
+          <div className="leg">
+            <span><i style={{ background: 'var(--s-sent)' }} />Nilai quotation</span>
+            <span><i style={{ background: 'var(--s-inv)' }} />Sudah jadi invoice</span>
+          </div>
+        </div>
+        <BarChart data={monthly} />
+      </div>
+
       <div className="card">
         <div className="head">
           <h2 style={{ margin: 0 }}>Quotation terbaru</h2>
           <button className="link" onClick={onSeeAll}>Lihat semua</button>
         </div>
         {deals.length === 0 ? (
-          <div className="empty">Belum ada quotation. Klik Quotation baru untuk mulai.</div>
+          <div className="empty">Belum ada quotation. Klik ikon plus untuk mulai.</div>
         ) : (
           <div className="scroll">
             <table>
