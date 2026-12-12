@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
+import IconButton from './IconButton'
 
 type Row = Record<string, string>
 
@@ -73,7 +74,7 @@ export default function MasterPage({ title, hint, fields, columns, load, save, r
           <h2>{title}</h2>
           <p className="sub" style={{ margin: 0 }}>{hint}</p>
         </div>
-        {!editing && <button className="btn pri" onClick={() => setEditing(blank())}>Tambah</button>}
+        {!editing && <IconButton icon="plus" tone="pri" label="Tambah" onClick={() => setEditing(blank())} />}
       </div>
       {error && <p className="err">Ada masalah: {error}</p>}
 
@@ -95,14 +96,14 @@ export default function MasterPage({ title, hint, fields, columns, load, save, r
             ))}
           </div>
           <div className="bar">
-            <button className="btn pri" type="submit" disabled={busy}>Simpan</button>
-            <button className="btn" type="button" onClick={() => setEditing(null)}>Batal</button>
+            <IconButton icon="save" tone="pri" label="Simpan" type="submit" disabled={busy} />
+            <IconButton icon="x" label="Batal" onClick={() => setEditing(null)} />
           </div>
         </form>
       )}
 
       {rows.length === 0 ? (
-        <div className="empty">Belum ada data. Klik Tambah untuk mulai.</div>
+        <div className="empty">Belum ada data. Klik ikon plus untuk mulai.</div>
       ) : (
         <div className="scroll">
           <table>
@@ -116,10 +117,11 @@ export default function MasterPage({ title, hint, fields, columns, load, save, r
               {rows.map((r) => (
                 <tr key={r.id}>
                   {columns.map((c) => <td key={c}>{r[c]}</td>)}
-                  <td className="r">
-                    <button className="link" onClick={() => setEditing({ ...blank(), ...r })}>Ubah</button>
-                    {' · '}
-                    <button className="link" onClick={() => del(r)}>Hapus</button>
+                  <td>
+                    <div className="actions">
+                      <IconButton icon="edit" label="Ubah" onClick={() => setEditing({ ...blank(), ...r })} />
+                      <IconButton icon="trash" tone="danger" label="Hapus" onClick={() => del(r)} />
+                    </div>
                   </td>
                 </tr>
               ))}

@@ -3,6 +3,7 @@ import { num, printAs, usd } from '../lib/format'
 import type { Deal, Profile, QStatus } from '../types'
 import DocMeta from './DocMeta'
 import Letterhead from './Letterhead'
+import IconButton from './IconButton'
 
 const LABELS = ['Draft', 'Terkirim', 'Disetujui']
 
@@ -46,11 +47,12 @@ export default function Quotation({
       <p className="sub" style={{ marginTop: 12 }}>
         Berlaku 14 hari. Pembayaran: 30% di muka, 70% sebelum pengiriman.
       </p>
-      <div className="bar">
-        <button className="btn" onClick={() => printAs(quoteNo)}>Cetak / simpan PDF</button>
-        <button className="btn" disabled={status !== 0} onClick={() => onStatus(1)}>Tandai terkirim</button>
-        <button className="btn" disabled={status !== 1} onClick={() => onStatus(2)}>Buyer menyetujui</button>
-        <button className="btn pri" disabled={status !== 2 || hasInvoice} onClick={onIssue}>Terbitkan invoice</button>
+        <div className="bar">
+        <IconButton icon="print" label="Cetak / simpan PDF" onClick={() => printAs(quoteNo)} />
+        <IconButton icon="send" label="Tandai terkirim" disabled={status !== 0} onClick={() => onStatus(1)} />
+        <IconButton icon="check" label="Buyer menyetujui" disabled={status !== 1} onClick={() => onStatus(2)} />
+        <IconButton icon="invoice" tone="pri" label="Terbitkan invoice"
+          disabled={status !== 2 || hasInvoice} onClick={onIssue} />
       </div>
     </div>
   )

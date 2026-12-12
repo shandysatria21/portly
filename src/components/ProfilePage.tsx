@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { emptyProfile, loadProfile, saveProfile } from '../lib/api'
 import type { Profile } from '../types'
+import IconButton from './IconButton'
 
 type Field = { key: keyof Profile; label: string; area?: boolean; full?: boolean }
 
@@ -84,7 +85,7 @@ export default function ProfilePage() {
       {error && <p className="err" style={{ marginTop: 12 }}>Ada masalah: {error}</p>}
       {msg && <p className="sub" style={{ marginTop: 12 }}>{msg}</p>}
       <div className="bar">
-        <button className="btn pri" type="submit" disabled={busy}>Simpan profil</button>
+        <IconButton icon="save" tone="pri" label="Simpan profil" type="submit" disabled={busy} />
       </div>
     </form>
   )

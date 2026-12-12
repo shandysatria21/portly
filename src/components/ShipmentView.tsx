@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { emptyDetails } from '../lib/defaults'
 import type { Invoice, ShipDetails, Shipment } from '../types'
+import IconButton from './IconButton'
 
 const STEPS = [
   'Booking dikonfirmasi',
@@ -99,7 +100,7 @@ export default function ShipmentView({ invoice, shipment, onAdvance, onSaveDetai
           </div>
         </div>
         <div className="bar">
-          <button className="btn" type="submit" disabled={busy}>Simpan detail</button>
+          <IconButton icon="save" label="Simpan detail" type="submit" disabled={busy} />
         </div>
         {msg && <p className="sub" style={{ marginTop: 10 }}>{msg}</p>}
       </form>
@@ -122,9 +123,7 @@ export default function ShipmentView({ invoice, shipment, onAdvance, onSaveDetai
         })}
       </ul>
       <div className="bar">
-        <button className="btn pri" disabled={done} onClick={onAdvance}>
-          Majukan status
-        </button>
+        <IconButton icon="next" tone="pri" label="Majukan status" disabled={done} onClick={onAdvance} />
       </div>
     </div>
   )

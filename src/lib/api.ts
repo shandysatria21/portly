@@ -272,3 +272,9 @@ export async function loadShipmentSteps(): Promise<number[]> {
   if (error) throw error
   return (data ?? []).map((r) => Number(r.step))
 }
+
+export async function deleteDeal(id: string) {
+  const { data, error } = await supabase.from('deals').delete().eq('id', id).select('id')
+  if (error) throw error
+  if (!data || data.length === 0) throw new Error('Quotation tidak bisa dihapus')
+}

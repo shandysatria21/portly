@@ -2,6 +2,7 @@ import { useState } from 'react'
 import Dashboard from './components/Dashboard'
 import DealList from './components/DealList'
 import Icon from './components/Icon'
+import IconButton from './components/IconButton'
 import MasterPage from './components/MasterPage'
 import ProfilePage from './components/ProfilePage'
 import DealPage from './DealPage'
@@ -67,9 +68,10 @@ export default function Workspace({ email }: { email: string }) {
         </div>
         <nav className="side-nav">
           {NAV.map(([id, label, icon]) => (
-            <button key={id} className={page === id ? 'on' : ''} onClick={() => go(id)}>
+            <button key={id} className={page === id ? 'on' : ''} onClick={() => go(id)}
+              title={label} aria-label={label}>
               <Icon name={icon} />
-              {label}
+              <span className="nav-lbl">{label}</span>
             </button>
           ))}
         </nav>
@@ -87,7 +89,9 @@ export default function Workspace({ email }: { email: string }) {
         <div className="page-title">
           <h1>{TITLES[page]}</h1>
           {page === 'dashboard' && (
-            <button className="btn pri" onClick={create} disabled={creating}>Quotation baru</button>
+          {page === 'dashboard' && (
+            <IconButton icon="plus" tone="pri" label="Quotation baru" onClick={create} disabled={creating} />
+          )}
           )}
         </div>
         {error && <p className="err">Ada masalah: {error}</p>}
@@ -127,7 +131,8 @@ export default function Workspace({ email }: { email: string }) {
           />
         )}
         {page === 'deals' && (activeId ? (
-          <DealPage key={activeId} dealId={activeId} onBack={() => setActiveId(null)} onOpen={setActiveId} />
+        <DealPage key={activeId} dealId={activeId} onBack={() => setActiveId(null)}
+            onOpen={setActiveId} onCreate={create} />
         ) : (
           <DealList onOpen={setActiveId} onCreate={create} creating={creating} />
         ))}

@@ -1,15 +1,18 @@
 import { useEffect, useState } from 'react'
 import Calculator from './components/Calculator'
+import IconButton from './components/IconButton'
 import InvoiceView from './components/InvoiceView'
 import Quotation from './components/Quotation'
 import ShipmentView from './components/ShipmentView'
 import {
-  createDeal, createInvoice, emptyProfile, loadCustomers, loadDeal, loadProducts,
-  loadProfile, saveDeal, saveShipment, saveShipmentDetails,
+  createDeal, createInvoice, deleteDeal, emptyProfile, loadCustomers, loadDeal,
+  loadProducts, loadProfile, saveDeal, saveShipment, saveShipmentDetails,
 } from './lib/api'
-import { today } from './lib/format'
 import { emptyDetails } from './lib/defaults'
-import type { Customer, Deal, Invoice, Product, Profile, QStatus, ShipDetails, Shipment } from './types'
+import { today } from './lib/format'
+import type {
+  Customer, Deal, Invoice, Product, Profile, QStatus, ShipDetails, Shipment,
+} from './types'
 
 const TABS = [
   ['calc', 'Kalkulator harga'],
@@ -23,9 +26,10 @@ interface Props {
   dealId: string
   onBack: () => void
   onOpen: (id: string) => void
+  onCreate: () => void
 }
 
-export default function DealPage({ dealId, onBack, onOpen }: Props) {
+export default function DealPage({ dealId, onBack, onOpen, onCreate }: Props) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [tab, setTab] = useState<Tab>('calc')
@@ -46,13 +50,13 @@ export default function DealPage({ dealId, onBack, onOpen }: Props) {
 
   useEffect(() => {
     let cancelled = false
-        Promise.all([
+    Promise.all([
       loadDeal(dealId),
       loadProfile().catch(() => emptyProfile),
       loadCustomers().catch(() => [] as Customer[]),
       loadProducts().catch(() => [] as Product[]),
     ])
-      .then(([d, prof, cs, ps]) =>  {
+      .then(([d, prof, cs, ps]) => {
         if (cancelled) return
         setQuoteNo(d.quoteNo)
         setDate(d.date)
@@ -85,16 +89,35 @@ export default function DealPage({ dealId, onBack, onOpen }: Props) {
     setDeal((d) => (d ? { ...d, ...p } : d))
   }
 
-  const goBack = async () => {
-    if (deal) {
-      try {
-        await saveDeal(dealId, deal, qStatus)
-      } catch (e) {
-        setError((e as Error).message)
-        return
-      }
+  // Simpan perubahan terakhir sebelum pindah halaman
+  const flush = async () => {
+    if (!deal) return true
+    try {
+      await saveDeal(dealId, deal, qStatus)
+      return true
+    } catch (e) {
+      setError((e as Error).message)
+      return false
     }
-    onBack()
+  }
+
+  const goBack = async () => {
+    if (await flush()) onBack()
+  }
+
+  const newQuote = async () => {
+    if (await flush()) onCreate()
+  }
+
+  const removeDraft = async () => {
+    if (locked) return
+    if (!window.confirm(`Hapus draft ${quoteNo}? Tindakan ini tidak bisa dibatalkan.`)) return
+    try {
+      await deleteDeal(dealId)
+      onBack()
+    } catch (e) {
+      setError((e as Error).message)
+    }
   }
 
   const duplicate = async () => {
@@ -119,7 +142,7 @@ export default function DealPage({ dealId, onBack, onOpen }: Props) {
     }
   }
 
-    const advanceShipment = () => {
+  const advanceShipment = () => {
     if (!shipment || !shipmentId || shipment.step >= 6) return
     const next = shipment.step + 1
     const dates = [...shipment.dates]
@@ -129,7 +152,7 @@ export default function DealPage({ dealId, onBack, onOpen }: Props) {
     saveShipment(shipmentId, updated).catch((e: Error) => setError(e.message))
   }
 
-    const saveDetails = async (d: ShipDetails) => {
+  const saveDetails = async (d: ShipDetails) => {
     if (!shipmentId || !shipment) {
       throw new Error('Data shipment belum siap, muat ulang halaman')
     }
@@ -141,7 +164,7 @@ export default function DealPage({ dealId, onBack, onOpen }: Props) {
   if (!deal) {
     return (
       <>
-        <button className="link" onClick={onBack}>← Semua quotation</button>
+        <IconButton icon="back" label="Kembali ke daftar quotation" onClick={onBack} />
         <p className="err">Ada masalah: {error || 'Quotation tidak ditemukan'}</p>
       </>
     )
@@ -150,8 +173,12 @@ export default function DealPage({ dealId, onBack, onOpen }: Props) {
   return (
     <>
       <div className="crumb">
-        <button className="link" onClick={goBack}>← Semua quotation</button>
+        <IconButton icon="back" label="Kembali ke daftar quotation" onClick={goBack} />
         <b>{quoteNo}</b>
+        <div className="grow">
+          <IconButton icon="plus" label="Quotation baru" onClick={newQuote} />
+          {!locked && <IconButton icon="trash" tone="danger" label="Hapus draft" onClick={removeDraft} />}
+        </div>
       </div>
       <nav className="subnav">
         {TABS.map(([id, label]) => (
@@ -166,11 +193,11 @@ export default function DealPage({ dealId, onBack, onOpen }: Props) {
             Quotation ini sudah {qStatus === 1 ? 'terkirim' : 'disetujui'}, jadi angkanya dikunci
             supaya sama dengan yang dilihat buyer.
           </span>
-          <button className="btn" onClick={duplicate}>Duplikat untuk revisi</button>
+          <IconButton icon="copy" label="Duplikat untuk revisi" onClick={duplicate} />
         </div>
       )}
       {error && <p className="err">Ada masalah: {error}</p>}
-            {tab === 'calc' && (
+      {tab === 'calc' && (
         <Calculator deal={deal} onChange={patch} locked={locked}
           customers={customers} products={products} />
       )}
@@ -180,7 +207,7 @@ export default function DealPage({ dealId, onBack, onOpen }: Props) {
           onStatus={setQStatus} onIssue={issueInvoice} />
       )}
       {tab === 'inv' && <InvoiceView invoice={invoice} fallbackSeller={profile} />}
-            {tab === 'ship' && (
+      {tab === 'ship' && (
         <ShipmentView invoice={invoice} shipment={shipment}
           onAdvance={advanceShipment} onSaveDetails={saveDetails} />
       )}

@@ -2,6 +2,7 @@ import { num, printAs, usd } from '../lib/format'
 import type { Invoice, Profile } from '../types'
 import DocMeta from './DocMeta'
 import Letterhead from './Letterhead'
+import IconButton from './IconButton'
 
 interface Props {
   invoice: Invoice | null
@@ -52,7 +53,7 @@ export default function InvoiceView({ invoice, fallbackSeller }: Props) {
         Harga dikunci saat invoice terbit, jadi perubahan di kalkulator tidak memengaruhi dokumen ini.
       </p>
       <div className="bar">
-        <button className="btn" onClick={() => printAs(i.no)}>Cetak / simpan PDF</button>
+        <IconButton icon="print" label="Cetak / simpan PDF" onClick={() => printAs(i.no)} />
       </div>
     </div>
   )
