@@ -1,7 +1,7 @@
 import { supabase } from './supabase'
 import { calcPrice } from './calc'
 import { today } from './format'
-import type { Deal, Invoice, QStatus, Shipment } from '../types'
+import type { Deal, Invoice, Profile, QStatus, Shipment } from '../types'
 
 export interface DealSummary {
   id: string
@@ -133,5 +133,43 @@ export async function createInvoice(
 
 export async function saveShipment(id: string, s: Shipment) {
   const { error } = await supabase.from('shipments').update({ step: s.step, dates: s.dates }).eq('id', id)
+  if (error) throw error
+}
+
+export const emptyProfile: Profile = {
+  name: '', address: '', phone: '', email: '', taxId: '',
+  bankName: '', bankAccountName: '', bankAccountNo: '', bankSwift: '',
+}
+
+export function rowToProfile(r: Record<string, unknown>): Profile {
+  const s = (k: string) => String(r[k] ?? '')
+  return {
+    name: s('name'), address: s('address'), phone: s('phone'), email: s('email'),
+    taxId: s('tax_id'), bankName: s('bank_name'),
+    bankAccountName: s('bank_account_name'), bankAccountNo: s('bank_account_no'),
+    bankSwift: s('bank_swift'),
+  }
+}
+
+export async function loadProfile(): Promise<Profile> {
+  const { data, error } = await supabase.from('company_profiles').select('*').maybeSingle()
+  if (error) throw error
+  return data ? rowToProfile(data) : emptyProfile
+}
+
+export async function saveProfile(p: Profile) {
+  const { data: u, error: ue } = await supabase.auth.getUser()
+  if (ue || !u.user) throw ue ?? new Error('Belum login')
+  const { error } = await supabase.from('company_profiles').upsert(
+    {
+      owner_id: u.user.id,
+      name: p.name, address: p.address, phone: p.phone, email: p.email,
+      tax_id: p.taxId, bank_name: p.bankName,
+      bank_account_name: p.bankAccountName, bank_account_no: p.bankAccountNo,
+      bank_swift: p.bankSwift,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: 'owner_id' },
+  )
   if (error) throw error
 }

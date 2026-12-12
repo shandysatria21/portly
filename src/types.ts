@@ -23,3 +23,15 @@ export interface Shipment {
   step: number // indeks tahap saat ini
   dates: string[] // tanggal tiap tahap yang sudah dicapai
 }
+
+export interface Profile {
+  name: string
+  address: string
+  phone: string
+  email: string
+  taxId: string
+  bankName: string
+  bankAccountName: string
+  bankAccountNo: string
+  bankSwift: string
+}
