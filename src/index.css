@@ -167,6 +167,11 @@ input:disabled,select:disabled{opacity:.7;cursor:not-allowed}
 .chart .a{fill:var(--s-sent)}
 .chart .b{fill:var(--s-inv)}
 
+.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-bottom:10px}
+.filters .f{display:flex;flex-direction:column;gap:3px;flex:0 1 150px;min-width:0}
+.filters .f.grow2{flex:1 1 220px}
+.count{color:var(--mut);font-size:12px;margin:0 0 8px}
+
 @media print{
   @page{size:A4;margin:16mm}
   :root{--bg:#fff;--card:#fff;--ink:#000;--mut:#444;--line:#bbb;--soft:#fff;--acc:#000;color-scheme:light}

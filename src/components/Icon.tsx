@@ -93,6 +93,14 @@ const PATHS: Record<string, ReactNode> = {
       <path d="M5 15V5a1 1 0 0 1 1-1h10" />
     </>
   ),
+
+  download: (
+    <>
+      <path d="M12 3v12" />
+      <path d="M7 10l5 5 5-5" />
+      <path d="M4 21h16" />
+    </>
+  ),
   back: <path d="M19 12H5M12 19l-7-7 7-7" />,
   next: <path d="M5 12h14M12 5l7 7-7 7" />,
 }
