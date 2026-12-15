@@ -3,6 +3,7 @@ import Calculator from './components/Calculator'
 import IconButton from './components/IconButton'
 import InvoiceView from './components/InvoiceView'
 import PackingView from './components/PackingView'
+import ProformaView from './components/ProformaView'
 import Quotation from './components/Quotation'
 import ShipmentView from './components/ShipmentView'
 import {
@@ -22,6 +23,7 @@ const TABS = [
   ['inv', 'Invoice'],
   ['ship', 'Shipment'],
   ['pack', 'Packing list'],
+  ['pro', 'Proforma'],
 ] as const
 type Tab = (typeof TABS)[number][0]
 
@@ -239,6 +241,9 @@ export default function DealPage({ dealId, onBack, onOpen, onCreate }: Props) {
         <Quotation deal={deal} status={qStatus} hasInvoice={!!invoice}
           quoteNo={quoteNo} date={date} seller={seller}
           onStatus={setQStatus} onIssue={issueInvoice} />
+      )}
+      {tab === 'pro' && (
+        <ProformaView deal={deal} status={qStatus} quoteNo={quoteNo} date={date} seller={seller} />
       )}
       {tab === 'inv' && <InvoiceView invoice={invoice} fallbackSeller={profile} />}
       {tab === 'ship' && (
