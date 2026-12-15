@@ -9,6 +9,7 @@ import {
   createDeal, createInvoice, deleteDeal, emptyProfile, loadCustomers, loadDeal,
   loadProducts, loadProfile, saveDeal, savePacking, saveShipment, saveShipmentDetails,
 } from './lib/api'
+import type { VersionInfo } from './lib/api'
 import { emptyDetails, emptyPacking } from './lib/defaults'
 import { today } from './lib/format'
 import type {
@@ -23,6 +24,11 @@ const TABS = [
   ['pack', 'Packing list'],
 ] as const
 type Tab = (typeof TABS)[number][0]
+
+const versionTag = (no: string) => {
+  const m = no.match(/-R(\d+)$/)
+  return m ? 'R' + m[1] : 'Asli'
+}
 
 interface Props {
   dealId: string
@@ -46,6 +52,8 @@ export default function DealPage({ dealId, onBack, onOpen, onCreate }: Props) {
   const [dealSeller, setDealSeller] = useState<Profile | null>(null)
   const [customers, setCustomers] = useState<Customer[]>([])
   const [products, setProducts] = useState<Product[]>([])
+  const [revisionOf, setRevisionOf] = useState<string | null>(null)
+  const [versions, setVersions] = useState<VersionInfo[]>([])
 
   const locked = qStatus > 0
   const seller = dealSeller ?? profile
@@ -65,6 +73,8 @@ export default function DealPage({ dealId, onBack, onOpen, onCreate }: Props) {
         setDeal(d.deal)
         setQStatus(d.qStatus)
         setDealSeller(d.seller)
+        setRevisionOf(d.revisionOf)
+        setVersions(d.versions)
         setInvoice(d.invoice)
         setShipment(d.shipment)
         setShipmentId(d.shipmentId)
@@ -122,10 +132,10 @@ export default function DealPage({ dealId, onBack, onOpen, onCreate }: Props) {
     }
   }
 
-  const duplicate = async () => {
+  const makeRevision = async () => {
     if (!deal) return
     try {
-      onOpen(await createDeal(deal))
+      onOpen(await createDeal(deal, revisionOf ?? dealId))
     } catch (e) {
       setError((e as Error).message)
     }
@@ -190,6 +200,20 @@ export default function DealPage({ dealId, onBack, onOpen, onCreate }: Props) {
           {!locked && <IconButton icon="trash" tone="danger" label="Hapus draft" onClick={removeDraft} />}
         </div>
       </div>
+      {versions.length > 1 && (
+        <div className="versions">
+          <span className="mut">Versi:</span>
+          {versions.map((v) =>
+            v.id === dealId ? (
+              <span key={v.id} className="chip ok" title={v.quoteNo}>{versionTag(v.quoteNo)}</span>
+            ) : (
+              <button key={v.id} className="link" title={v.quoteNo} onClick={() => onOpen(v.id)}>
+                {versionTag(v.quoteNo)}
+              </button>
+            ),
+          )}
+        </div>
+      )}
       <nav className="subnav">
         {TABS.map(([id, label]) => (
           <button key={id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>
@@ -201,9 +225,9 @@ export default function DealPage({ dealId, onBack, onOpen, onCreate }: Props) {
         <div className="notice">
           <span>
             Quotation ini sudah {qStatus === 1 ? 'terkirim' : 'disetujui'}, jadi angkanya dikunci
-            supaya sama dengan yang dilihat buyer.
+            supaya sama dengan yang dilihat buyer. Untuk mengubah angka, buat revisi.
           </span>
-          <IconButton icon="copy" label="Duplikat untuk revisi" onClick={duplicate} />
+          <IconButton icon="copy" label="Buat revisi" onClick={makeRevision} />
         </div>
       )}
       {error && <p className="err">Ada masalah: {error}</p>}

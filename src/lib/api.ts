@@ -18,6 +18,12 @@ export interface DealSummary {
   createdIso: string
 }
 
+export interface VersionInfo {
+  id: string
+  quoteNo: string
+  status: QStatus
+}
+
 export interface DealData {
   quoteNo: string
   date: string
@@ -27,6 +33,8 @@ export interface DealData {
   invoice: Invoice | null
   shipment: Shipment | null
   shipmentId: string | null
+  revisionOf: string | null
+  versions: VersionInfo[]
 }
 
 const fmtDate = (iso: string) =>
@@ -85,9 +93,12 @@ export async function listDeals(): Promise<DealSummary[]> {
   })
 }
 
-export async function createDeal(initial: Deal): Promise<string> {
+export async function createDeal(initial: Deal, revisionOf?: string): Promise<string> {
   const { data, error } = await supabase
-    .from('deals').insert({ status: 0, ...initial }).select('id').single()
+    .from('deals')
+    .insert({ status: 0, ...initial, ...(revisionOf ? { revision_of: revisionOf } : {}) })
+    .select('id')
+    .single()
   if (error || !data) throw error ?? new Error('Quotation gagal dibuat')
   return data.id
 }
@@ -96,6 +107,17 @@ export async function loadDeal(id: string): Promise<DealData> {
   const found = await supabase.from('deals').select('*').eq('id', id).single()
   if (found.error) throw found.error
   const row = found.data
+
+  const rootId: string = row.revision_of ?? row.id
+  const ver = await supabase
+    .from('deals')
+    .select('id, quote_no, revision, status')
+    .or(`id.eq.${rootId},revision_of.eq.${rootId}`)
+    .order('revision', { ascending: true })
+  if (ver.error) throw ver.error
+  const versions: VersionInfo[] = (ver.data ?? []).map((v) => ({
+    id: v.id, quoteNo: v.quote_no, status: v.status as QStatus,
+  }))
 
   const inv = await supabase.from('invoices').select('*').eq('deal_id', id).maybeSingle()
   if (inv.error) throw inv.error
@@ -123,6 +145,7 @@ export async function loadDeal(id: string): Promise<DealData> {
     quoteNo: row.quote_no, date: fmtDate(row.created_at),
     deal: rowToDeal(row), qStatus: row.status as QStatus,
     seller: row.status > 0 ? snapshotToProfile(row.seller) : null,
+    revisionOf: row.revision_of ?? null, versions,
     invoice, shipment, shipmentId,
   }
 }

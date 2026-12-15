@@ -172,11 +172,13 @@ input:disabled,select:disabled{opacity:.7;cursor:not-allowed}
 .filters .f.grow2{flex:1 1 220px}
 .count{color:var(--mut);font-size:12px;margin:0 0 8px}
 
+.versions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:13px;margin-bottom:12px}
+
 @media print{
   @page{size:A4;margin:16mm}
   :root{--bg:#fff;--card:#fff;--ink:#000;--mut:#444;--line:#bbb;--soft:#fff;--acc:#000;color-scheme:light}
   body{background:#fff;color:#000}
-  .sidebar,.page-title,header,.crumb,.subnav,.notice,.err,.bar,.no-print{display:none!important}
+  .sidebar,.page-title,header,.crumb,.versions,.subnav,.notice,.err,.bar,.no-print{display:none!important}
   .shell{display:block;background:#fff}
   .panel{margin:0;padding:0;border-radius:0;background:#fff;min-height:0}
   main{max-width:none;padding:0}
