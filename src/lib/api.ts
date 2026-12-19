@@ -152,6 +152,7 @@ export async function loadDeal(id: string): Promise<DealData> {
         dates: sh.data.dates,
         details: rowToDetails(sh.data),
         packing: rowToPacking(sh.data),
+        unitKg: s(r.pack_unit_kg),
       }
     }
   }
@@ -349,6 +350,7 @@ export async function savePacking(id: string, p: PackingDetails) {
       gross_kg: n(p.grossKg, 'Berat kotor'),
       cbm: n(p.cbm, 'Volume'),
       marks: p.marks,
+      pack_unit_kg: n(p.unitKg, 'Berat per kemasan'),
     })
     .eq('id', id)
     .select('id')

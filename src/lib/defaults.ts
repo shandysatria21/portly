@@ -11,5 +11,5 @@ export const initialDeal: Deal = {
 
 export const emptyDetails: ShipDetails = { blNo: '', containerNo: '', vessel: '', etd: '', eta: '' }
 export const emptyPacking: PackingDetails = {
-  packType: '', packCount: '', netKg: '', grossKg: '', cbm: '', marks: '',
+  packType: '', packCount: '', unitKg: '', netKg: '', grossKg: '', cbm: '', marks: '',
 }

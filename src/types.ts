@@ -74,6 +74,7 @@ export interface PackingDetails {
   grossKg: string
   cbm: string
   marks: string
+  unitKg: string
 }
 
 export interface MonthPoint {

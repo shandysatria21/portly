@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { emptyPacking } from '../lib/defaults'
 import { num, printAs } from '../lib/format'
+import { packingChecks } from '../lib/validate'
 import type { Invoice, PackingDetails, Profile, Shipment } from '../types'
 import DocMeta from './DocMeta'
 import IconButton from './IconButton'
@@ -13,6 +14,8 @@ interface Props {
   seller: Profile
   onSave: (p: PackingDetails) => Promise<void>
 }
+
+const LABEL = { ok: 'Cocok', warn: 'Periksa', err: 'Salah' } as const
 
 const fmt = (iso: string) =>
   iso
@@ -38,6 +41,7 @@ export default function PackingView({ invoice, shipment, seller, onSave }: Props
   const d = shipment.details
   const net = p.netKg === '' ? invoice.qty : Number(p.netKg)
   const kemasan = [p.packCount, p.packType].filter(Boolean).join(' ') || '-'
+  const checks = packingChecks(p, invoice.qty)
 
   async function submit(e: FormEvent) {
     e.preventDefault()
@@ -65,10 +69,11 @@ export default function PackingView({ invoice, shipment, seller, onSave }: Props
       <form className="no-print" onSubmit={submit}>
         <h3>Isi detail kemasan</h3>
         <div className="row">
-          {field('packType', 'Jenis kemasan (misal: karung goni 60 kg)', 'text', true)}
+          {field('packType', 'Jenis kemasan (misal: karung goni)', 'text', true)}
           {field('packCount', 'Jumlah kemasan', 'number')}
-          {field('netKg', `Berat bersih (kg), kosong = ${num(invoice.qty)}`, 'number')}
-          {field('grossKg', 'Berat kotor (kg)', 'number')}
+          {field('unitKg', 'Berat bersih per kemasan (kg)', 'number')}
+          {field('netKg', `Berat bersih total (kg), kosong = ${num(invoice.qty)}`, 'number')}
+          {field('grossKg', 'Berat kotor total (kg)', 'number')}
           {field('cbm', 'Volume (CBM)', 'number')}
           <div className="full">
             <label htmlFor="pk-marks">Shipping marks</label>
@@ -76,6 +81,16 @@ export default function PackingView({ invoice, shipment, seller, onSave }: Props
               onChange={(e) => setP({ ...p, marks: e.target.value })} />
           </div>
         </div>
+
+        <ul className="checks" aria-label="Hasil pemeriksaan packing">
+          {checks.map((c) => (
+            <li key={c.text} className={c.level}>
+              <b>{LABEL[c.level]}</b>
+              <span>{c.text}</span>
+            </li>
+          ))}
+        </ul>
+
         <div className="bar">
           <IconButton icon="save" label="Simpan packing list" type="submit" disabled={busy} />
           <IconButton icon="print" label="Cetak / simpan PDF" onClick={() => printAs(plNo)} />
