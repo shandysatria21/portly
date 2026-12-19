@@ -152,7 +152,6 @@ export async function loadDeal(id: string): Promise<DealData> {
         dates: sh.data.dates,
         details: rowToDetails(sh.data),
         packing: rowToPacking(sh.data),
-        unitKg: s(r.pack_unit_kg),
       }
     }
   }
@@ -328,8 +327,13 @@ export async function deleteDeal(id: string) {
 function rowToPacking(r: Record<string, unknown>): PackingDetails {
   const s = (v: unknown) => (v === null || v === undefined ? '' : String(v))
   return {
-    packType: s(r.pack_type), packCount: s(r.pack_count),
-    netKg: s(r.net_kg), grossKg: s(r.gross_kg), cbm: s(r.cbm), marks: s(r.marks),
+    packType: s(r.pack_type),
+    packCount: s(r.pack_count),
+    unitKg: s(r.pack_unit_kg),
+    netKg: s(r.net_kg),
+    grossKg: s(r.gross_kg),
+    cbm: s(r.cbm),
+    marks: s(r.marks),
   }
 }
 
