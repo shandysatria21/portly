@@ -197,6 +197,9 @@ export default function DealPage({ dealId, onBack, onOpen, onCreate }: Props) {
       <div className="crumb">
         <IconButton icon="back" label="Kembali ke daftar quotation" onClick={goBack} />
         <b>{quoteNo}</b>
+        <span className={'chip' + (qStatus === 2 ? ' ok' : '')}>
+          {['Draft', 'Terkirim', 'Disetujui'][qStatus]}
+        </span>
         <div className="grow">
           <IconButton icon="plus" label="Quotation baru" onClick={newQuote} />
           {!locked && <IconButton icon="trash" tone="danger" label="Hapus draft" onClick={removeDraft} />}
@@ -235,7 +238,8 @@ export default function DealPage({ dealId, onBack, onOpen, onCreate }: Props) {
       {error && <p className="err">Ada masalah: {error}</p>}
       {tab === 'calc' && (
         <Calculator deal={deal} onChange={patch} locked={locked}
-          customers={customers} products={products} />
+          customers={customers} products={products}
+          status={qStatus} onSend={() => setQStatus(1)} />
       )}
       {tab === 'qt' && (
         <Quotation deal={deal} status={qStatus} hasInvoice={!!invoice}

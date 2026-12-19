@@ -4,6 +4,10 @@ export type Deal = PriceInput & {
   buyer: string
   port: string
   product: string
+  payMethod: PayMethod
+  payAdvance: number
+  payDays: number
+  payNote: string
 }
 
 export type QStatus = 0 | 1 | 2 // Draft, Terkirim, Disetujui
@@ -77,3 +81,5 @@ export interface MonthPoint {
   a: number
   b: number
 }
+
+export type PayMethod = 'advance' | 'lc' | 'dp' | 'da' | 'oa' | 'partial'

@@ -4,6 +4,7 @@ import type { Deal, Profile, QStatus } from '../types'
 import DocMeta from './DocMeta'
 import Letterhead from './Letterhead'
 import IconButton from './IconButton'
+import { paymentLines } from '../lib/payment'
 
 const LABELS = ['Draft', 'Terkirim', 'Disetujui']
 
@@ -22,13 +23,11 @@ export default function Quotation({
   deal, status, hasInvoice, quoteNo, date, seller, onStatus, onIssue,
 }: Props) {
   const r = calcPrice(deal)
+  const terms = paymentLines(deal, r.total)
   return (
     <div className="card doc">
-      <Letterhead seller={seller} />
-      <div className="dochead">
-        <b>Quotation</b>
-        <span className={'chip' + (status === 2 ? ' ok' : '')}>{LABELS[status]}</span>
-      </div>
+      <Letterhead seller={seller} title="QUOTATION" no={quoteNo}
+        chip={<span className={'chip' + (status === 2 ? ' ok' : '')}>{LABELS[status]}</span>} />
       <DocMeta buyer={deal.buyer} port={deal.port} no={quoteNo} date={date} />
       <table>
         <thead>
@@ -44,9 +43,14 @@ export default function Quotation({
           <tr className="tot"><td colSpan={3}>Total</td><td className="r">{usd(r.total)}</td></tr>
         </tbody>
       </table>
-      <p className="sub" style={{ marginTop: 12 }}>
-        Berlaku 14 hari. Pembayaran: 30% di muka, 70% sebelum pengiriman.
-      </p>
+            <h3>Ketentuan pembayaran</h3>
+      <div className="meta">
+        {terms.rows.map((x) => (
+          <div key={x.label}><span>{x.label}</span>{x.value}</div>
+        ))}
+      </div>
+      {terms.note && <p className="sub">{terms.note}</p>}
+      <p className="sub">Penawaran berlaku 14 hari sejak tanggal terbit.</p>
         <div className="bar">
         <IconButton icon="print" label="Cetak / simpan PDF" onClick={() => printAs(quoteNo)} />
         <IconButton icon="send" label="Tandai terkirim" disabled={status !== 0} onClick={() => onStatus(1)} />

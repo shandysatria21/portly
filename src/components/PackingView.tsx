@@ -84,8 +84,7 @@ export default function PackingView({ invoice, shipment, seller, onSave }: Props
         <hr className="sep" />
       </form>
 
-      <Letterhead seller={seller} />
-      <div className="dochead"><b>Packing list</b></div>
+      <Letterhead seller={seller} title="PACKING LIST" no={plNo} />
       <DocMeta buyer={invoice.buyer} port={invoice.port} no={plNo} date={invoice.date} />
       <div className="scroll">
         <table>

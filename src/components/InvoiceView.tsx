@@ -22,8 +22,8 @@ export default function InvoiceView({ invoice, fallbackSeller }: Props) {
   const hasBank = seller.bankName || seller.bankAccountNo
   return (
     <div className="card doc">
-      <Letterhead seller={seller} />
-      <div className="dochead"><b>Commercial invoice</b><span className="chip">Belum dibayar</span></div>
+      <Letterhead seller={seller} title="INVOICE" no={i.no}
+        chip={<span className="chip">Belum dibayar</span>} />
       <DocMeta buyer={i.buyer} port={i.port} no={i.no} date={i.date} />
       <table>
         <thead>

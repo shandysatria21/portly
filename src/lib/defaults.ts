@@ -6,6 +6,7 @@ export const initialDeal: Deal = {
   qty: 20000, unit: 92000,
   trucking: 6500000, packing: 9000000, handling: 4000000, docs: 2500000,
   margin: 12, duty: 0, fx: 16200, freight: 2100, containers: 1, incoterm: 'CNF',
+  payMethod: 'partial', payAdvance: 30, payDays: 0, payNote: '',
 }
 
 export const emptyDetails: ShipDetails = { blNo: '', containerNo: '', vessel: '', etd: '', eta: '' }

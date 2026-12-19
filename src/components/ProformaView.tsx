@@ -4,6 +4,7 @@ import type { Deal, Profile, QStatus } from '../types'
 import DocMeta from './DocMeta'
 import IconButton from './IconButton'
 import Letterhead from './Letterhead'
+import { paymentLines } from '../lib/payment'
 
 interface Props {
   deal: Deal
@@ -15,8 +16,8 @@ interface Props {
 
 export default function ProformaView({ deal, status, quoteNo, date, seller }: Props) {
   const r = calcPrice(deal)
+  const terms = paymentLines(deal, r.total)
   const piNo = quoteNo.replace(/^QT/, 'PI')
-  const downPayment = r.total * 0.3
   const hasBank = seller.bankName || seller.bankAccountNo
 
   return (
@@ -27,8 +28,7 @@ export default function ProformaView({ deal, status, quoteNo, date, seller }: Pr
           kalau mau mengunci angkanya sebelum mencetak.
         </p>
       )}
-      <Letterhead seller={seller} />
-      <div className="dochead"><b>Proforma invoice</b></div>
+      <Letterhead seller={seller} title="PROFORMA INVOICE" no={piNo} />
       <DocMeta buyer={deal.buyer} port={deal.port} no={piNo} date={date} />
       <div className="scroll">
         <table>
@@ -52,9 +52,11 @@ export default function ProformaView({ deal, status, quoteNo, date, seller }: Pr
 
       <h3>Ketentuan pembayaran</h3>
       <div className="meta">
-        <div><span>Uang muka (30%)</span>{usd(downPayment)}</div>
-        <div><span>Pelunasan (70%), sebelum pengiriman</span>{usd(r.total - downPayment)}</div>
+        {terms.rows.map((x) => (
+          <div key={x.label}><span>{x.label}</span>{x.value}</div>
+        ))}
       </div>
+      {terms.note && <p className="sub">{terms.note}</p>}
 
       {hasBank && (
         <>
@@ -69,8 +71,8 @@ export default function ProformaView({ deal, status, quoteNo, date, seller }: Pr
       )}
 
       <p className="sub" style={{ marginTop: 12 }}>
-        Berlaku 14 hari. Proforma invoice ini adalah dasar pembayaran uang muka, bukan invoice final.
-        Commercial invoice diterbitkan setelah pesanan disetujui.
+        Berlaku 14 hari. Proforma invoice ini bukan invoice final. Commercial invoice diterbitkan
+        setelah pesanan disetujui.
       </p>
       <div className="bar">
         <IconButton icon="print" label="Cetak / simpan PDF" onClick={() => printAs(piNo)} />

@@ -51,6 +51,21 @@ function rowToDeal(r: Record<string, unknown>): Deal {
     margin: n('margin'), duty: n('duty'), fx: n('fx'),
     freight: n('freight'), containers: n('containers'),
     incoterm: r.incoterm as Deal['incoterm'],
+    payMethod: (r.pay_method ?? 'partial') as PayMethod,
+    payAdvance: Number(r.pay_advance_pct ?? 30),
+    payDays: Number(r.pay_days ?? 0),
+    payNote: String(r.pay_note ?? ''),
+  }
+}
+
+function dealToRow(d: Deal) {
+  const { payMethod, payAdvance, payDays, payNote, ...rest } = d
+  return {
+    ...rest,
+    pay_method: payMethod,
+    pay_advance_pct: payAdvance,
+    pay_days: payDays,
+    pay_note: payNote,
   }
 }
 
@@ -96,7 +111,7 @@ export async function listDeals(): Promise<DealSummary[]> {
 export async function createDeal(initial: Deal, revisionOf?: string): Promise<string> {
   const { data, error } = await supabase
     .from('deals')
-    .insert({ status: 0, ...initial, ...(revisionOf ? { revision_of: revisionOf } : {}) })
+    .insert({ status: 0, ...dealToRow(initial), ...(revisionOf ? { revision_of: revisionOf } : {}) })
     .select('id')
     .single()
   if (error || !data) throw error ?? new Error('Quotation gagal dibuat')
@@ -151,7 +166,7 @@ export async function loadDeal(id: string): Promise<DealData> {
 }
 
 export async function saveDeal(id: string, deal: Deal, status: QStatus) {
-  const { error } = await supabase.from('deals').update({ ...deal, status }).eq('id', id)
+  const { error } = await supabase.from('deals').update({ ...dealToRow(deal), status }).eq('id', id)
   if (error) throw error
 }
 

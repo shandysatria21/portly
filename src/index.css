@@ -174,6 +174,64 @@ input:disabled,select:disabled{opacity:.7;cursor:not-allowed}
 
 .versions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:13px;margin-bottom:12px}
 
+body{font-family:Inter,system-ui,sans-serif}
+h1,h2,.big,.logo,.top b{font-family:'Space Grotesk',Inter,system-ui,sans-serif}
+
+.subnav{gap:6px;padding-bottom:0}
+.subnav button{border-radius:0;padding:10px 14px;background:none;color:var(--mut);border-bottom:2px solid transparent;margin-bottom:-1px}
+.subnav button:hover{color:var(--ink)}
+.subnav button.on{background:none;color:var(--acc);border-bottom-color:var(--acc)}
+
+.grid{grid-template-columns:minmax(0,1fr) 420px}
+.sec{padding:20px}
+.sec+.sec{margin-top:14px}
+.sec-h{margin:0 0 12px;font:600 12px Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.in{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);height:40px;padding:0 10px}
+.in:focus-within{outline:2px solid var(--acc);outline-offset:1px}
+.in input{border:0;background:none;flex:1;min-width:0;width:auto;height:100%;padding:0;outline:0;border-radius:0}
+.in span{color:var(--mut);font-size:13px;white-space:nowrap}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;height:40px}
+.seg button{flex:1;border:0;background:var(--bg);font-weight:600;color:var(--mut);cursor:pointer}
+.seg button.on{background:#1f6f8b;color:#fff}
+.seg button:disabled{cursor:not-allowed;opacity:.7}
+
+.pr{background:#0f2233;color:#fff;border-radius:12px;padding:22px;position:sticky;top:12px}
+.pr small{color:#b7c4cd;font-weight:600}
+.pr .big{font-size:36px;font-weight:700;color:#f2c230;letter-spacing:-.03em;margin:4px 0;line-height:1.1}
+.pk{color:#b7c4cd;margin-bottom:14px}
+.cbar{display:flex;height:12px;border-radius:6px;overflow:hidden;gap:2px;margin-bottom:10px}
+.cleg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:#b7c4cd;margin-bottom:14px}
+.cleg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}
+.pr table{width:100%;border-collapse:collapse}
+.pr th,.pr td{padding:9px 0;border-bottom:1px solid #27394a;text-align:left;font-size:14px}
+.pr th{font-size:12px;color:#b7c4cd;font-weight:600}
+.pr td:last-child,.pr th:last-child{text-align:right}
+.cta-row{margin-top:18px;display:flex;justify-content:flex-end}
+.pr .ibtn.pri{background:#f2c230;border-color:#f2c230;color:#0f2233}
+
+.card.doc{max-width:780px;margin:0 auto;padding:44px 52px;border-radius:6px;box-shadow:0 8px 28px rgba(15,34,51,.08)}
+.top{display:flex;justify-content:space-between;gap:24px;padding-bottom:20px;border-bottom:2px solid var(--ink)}
+.co b{display:block;font-size:18px}
+.co div{font-size:13px;color:var(--mut);margin-top:2px}
+.ti{text-align:right}
+.ti b{display:block;font-size:26px;letter-spacing:.04em}
+.ti div{font-weight:600;margin:4px 0}
+.card.doc .meta{margin:20px 0}
+.card.doc h3{text-transform:uppercase;letter-spacing:.06em;font-size:12px;color:var(--mut);margin:24px 0 10px}
+.card.doc th{background:var(--bg);font-size:12px;color:var(--mut);padding:10px 8px}
+.card.doc td{padding:14px 8px}
+.card.doc tr.tot td{border-top:2px solid var(--ink);border-bottom:0;font-size:16px}
+
+@media(max-width:900px){
+  .grid{grid-template-columns:1fr}
+  .pr{position:static}
+  .card.doc{padding:22px}
+  .top{flex-direction:column}
+  .ti{text-align:left}
+}
+
+.note{font-size:12px;color:var(--mut);margin:8px 0 12px;line-height:1.5}
+
 @media print{
   @page{size:A4;margin:16mm}
   :root{--bg:#fff;--card:#fff;--ink:#000;--mut:#444;--line:#bbb;--soft:#fff;--acc:#000;color-scheme:light}
@@ -182,7 +240,7 @@ input:disabled,select:disabled{opacity:.7;cursor:not-allowed}
   .shell{display:block;background:#fff}
   .panel{margin:0;padding:0;border-radius:0;background:#fff;min-height:0}
   main{max-width:none;padding:0}
-  .doc{max-width:none;border:0;padding:0;box-shadow:none}
+  .card.doc{max-width:none;margin:0;border:0;padding:0;box-shadow:none}
   .chip{border:1px solid #999;background:none;color:#000}
 }
 textarea{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);min-height:72px;resize:vertical}
