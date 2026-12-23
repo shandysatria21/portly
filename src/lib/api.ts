@@ -102,7 +102,8 @@ export async function listDeals(): Promise<DealSummary[]> {
       product: deal.product,
       incoterm: deal.incoterm,
       total: calcPrice(deal).total,
-      invoiceNo: r.invoices?.[0]?.invoice_no ?? null,
+      // Relasi satu-ke-satu dikirim sebagai objek, bukan array
+      invoiceNo: [r.invoices].flat()[0]?.invoice_no ?? null,
       createdAt: fmtDate(r.created_at),
       createdIso: String(r.created_at).slice(0, 10),
     }

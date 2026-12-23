@@ -68,7 +68,7 @@ export default function Dashboard({ onOpen, onSeeAll }: Props) {
     ...approved.map((d) => ({ d, text: 'Disetujui, terbitkan invoice' })),
     ...sent.map((d) => ({ d, text: 'Terkirim, menunggu jawaban buyer' })),
     ...draft.map((d) => ({ d, text: 'Draft belum dikirim' })),
-  ].slice(0, 5)
+  ].slice(0, 3)
 
   const parts = [
     { label: 'Draft', n: draft.length, color: 'var(--s-draft)' },
