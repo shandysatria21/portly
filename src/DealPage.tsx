@@ -8,10 +8,11 @@ import Quotation from './components/Quotation'
 import ShipmentView from './components/ShipmentView'
 import {
   createDeal, createInvoice, deleteDeal, emptyProfile, loadCustomers, loadDeal,
-  loadProducts, loadProfile, saveDeal, savePacking, saveShipment, saveShipmentDetails,
+  loadProducts, loadProfile, saveChecklist, saveDeal, savePacking, saveShipment, saveShipmentDetails,
 } from './lib/api'
 import type { VersionInfo } from './lib/api'
 import { emptyDetails, emptyPacking } from './lib/defaults'
+import { blockingItems, buildChecklist } from './lib/shipmentChecklist'
 import { today } from './lib/format'
 import type {
   Customer, Deal, Invoice, PackingDetails, Product, Profile, QStatus, ShipDetails, Shipment,
@@ -148,7 +149,7 @@ export default function DealPage({ dealId, onBack, onOpen, onCreate }: Props) {
     try {
       const r = await createInvoice(dealId, deal)
       setInvoice(r.invoice)
-      setShipment({ step: 0, dates: [today()], details: emptyDetails, packing: emptyPacking })
+      setShipment({ step: 0, dates: [today()], details: emptyDetails, packing: emptyPacking, checklist: {} })
       setShipmentId(r.shipmentId)
       setTab('inv')
     } catch (e) {
@@ -157,8 +158,9 @@ export default function DealPage({ dealId, onBack, onOpen, onCreate }: Props) {
   }
 
   const advanceShipment = () => {
-    if (!shipment || !shipmentId || shipment.step >= 6) return
+    if (!invoice || !shipment || !shipmentId || shipment.step >= 6) return
     const next = shipment.step + 1
+    if (blockingItems(buildChecklist(invoice, shipment), next).length > 0) return
     const dates = [...shipment.dates]
     dates[next] = today()
     const updated = { ...shipment, step: next, dates }
@@ -166,12 +168,20 @@ export default function DealPage({ dealId, onBack, onOpen, onCreate }: Props) {
     saveShipment(shipmentId, updated).catch((e: Error) => setError(e.message))
   }
 
+  // Centang checklist langsung tersimpan
+  const toggleCheck = (id: string, checked: boolean) => {
+    if (!shipment || !shipmentId) return
+    const checklist = { ...shipment.checklist, [id]: checked }
+    setShipment({ ...shipment, checklist })
+    saveChecklist(shipmentId, checklist).catch((e: Error) => setError(e.message))
+  }
+
   const saveDetails = async (d: ShipDetails) => {
     if (!shipmentId || !shipment) {
       throw new Error('Data shipment belum siap, muat ulang halaman')
     }
     await saveShipmentDetails(shipmentId, d)
-    setShipment({ ...shipment, details: d })
+    setShipment((s) => s && { ...s, details: d })
   }
 
   const savePack = async (p: PackingDetails) => {
@@ -179,7 +189,7 @@ export default function DealPage({ dealId, onBack, onOpen, onCreate }: Props) {
       throw new Error('Data shipment belum siap, muat ulang halaman')
     }
     await savePacking(shipmentId, p)
-    setShipment({ ...shipment, packing: p })
+    setShipment((s) => s && { ...s, packing: p })
   }
 
   if (loading) return <p className="empty">Memuat data...</p>
@@ -252,7 +262,8 @@ export default function DealPage({ dealId, onBack, onOpen, onCreate }: Props) {
       {tab === 'inv' && <InvoiceView invoice={invoice} fallbackSeller={profile} />}
       {tab === 'ship' && (
         <ShipmentView invoice={invoice} shipment={shipment}
-          onAdvance={advanceShipment} onSaveDetails={saveDetails} />
+          onAdvance={advanceShipment} onToggleCheck={toggleCheck}
+          onSaveDetails={saveDetails} />
       )}
       {tab === 'pack' && (
         <PackingView invoice={invoice} shipment={shipment}

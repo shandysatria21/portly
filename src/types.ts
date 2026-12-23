@@ -29,7 +29,10 @@ export interface Shipment {
   dates: string[] // tanggal tiap tahap yang sudah dicapai
   details: ShipDetails
   packing: PackingDetails
+  checklist: ChecklistState // centang manual
 }
+
+export type ChecklistState = Record<string, boolean>
 
 export interface Profile {
   name: string

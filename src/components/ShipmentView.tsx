@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { emptyDetails } from '../lib/defaults'
+import { blockingItems, buildChecklist } from '../lib/shipmentChecklist'
 import type { Invoice, ShipDetails, Shipment } from '../types'
 import IconButton from './IconButton'
+import ShipmentChecklist from './ShipmentChecklist'
 
 const STEPS = [
   'Booking dikonfirmasi',
@@ -18,6 +20,7 @@ interface Props {
   invoice: Invoice | null
   shipment: Shipment | null
   onAdvance: () => void
+  onToggleCheck: (id: string, checked: boolean) => void
   onSaveDetails: (d: ShipDetails) => Promise<void>
 }
 
@@ -28,7 +31,7 @@ const fmt = (iso: string) =>
       })
     : '-'
 
-export default function ShipmentView({ invoice, shipment, onAdvance, onSaveDetails }: Props) {
+export default function ShipmentView({ invoice, shipment, onAdvance, onToggleCheck, onSaveDetails }: Props) {
   const [d, setD] = useState<ShipDetails>(shipment?.details ?? emptyDetails)
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
@@ -43,6 +46,8 @@ export default function ShipmentView({ invoice, shipment, onAdvance, onSaveDetai
 
   const done = shipment.step >= STEPS.length - 1
   const saved = shipment.details
+  const items = buildChecklist(invoice, shipment)
+  const blocking = done ? [] : blockingItems(items, shipment.step + 1)
 
   async function submit(e: FormEvent) {
     e.preventDefault()
@@ -105,6 +110,8 @@ export default function ShipmentView({ invoice, shipment, onAdvance, onSaveDetai
         {msg && <p className="sub" style={{ marginTop: 10 }}>{msg}</p>}
       </form>
 
+      <ShipmentChecklist items={items} onToggle={onToggleCheck} disabled={done} />
+
       <h3>Status</h3>
       <ul className="tl">
         {STEPS.map((s, i) => {
@@ -122,8 +129,15 @@ export default function ShipmentView({ invoice, shipment, onAdvance, onSaveDetai
           )
         })}
       </ul>
+      {blocking.length > 0 && (
+        <p className="sub">
+          Lengkapi dulu sebelum ke {STEPS[shipment.step + 1]}:{' '}
+          {blocking.map((item) => item.label).join(', ')}.
+        </p>
+      )}
       <div className="bar">
-        <IconButton icon="next" tone="pri" label="Majukan status" disabled={done} onClick={onAdvance} />
+        <IconButton icon="next" tone="pri" label="Majukan status"
+          disabled={done || blocking.length > 0} onClick={onAdvance} />
       </div>
     </div>
   )

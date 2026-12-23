@@ -3,6 +3,7 @@ import { calcPrice } from './calc'
 import { today } from './format'
 import type {
   Customer, Deal, Invoice, PackingDetails, Product, Profile, QStatus, ShipDetails, Shipment,
+  ChecklistState, PayMethod,
 } from '../types'
 
 export interface DealSummary {
@@ -152,6 +153,7 @@ export async function loadDeal(id: string): Promise<DealData> {
         dates: sh.data.dates,
         details: rowToDetails(sh.data),
         packing: rowToPacking(sh.data),
+        checklist: (sh.data.checklist ?? {}) as ChecklistState,
       }
     }
   }
@@ -190,6 +192,13 @@ export async function createInvoice(
 export async function saveShipment(id: string, s: Shipment) {
   const { error } = await supabase.from('shipments').update({ step: s.step, dates: s.dates }).eq('id', id)
   if (error) throw error
+}
+
+export async function saveChecklist(id: string, checklist: ChecklistState) {
+  const { data, error } = await supabase
+    .from('shipments').update({ checklist }).eq('id', id).select('id')
+  if (error) throw error
+  if (!data || data.length === 0) throw new Error('Tidak ada baris shipment yang diperbarui')
 }
 
 export const emptyProfile: Profile = {
