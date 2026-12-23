@@ -5,6 +5,7 @@ import { usd } from '../lib/format'
 import type { MonthPoint } from '../types'
 import BarChart from './BarChart'
 import Icon from './Icon'
+import IconButton from './IconButton'
 
 const STATUS = ['Draft', 'Terkirim', 'Disetujui']
 
@@ -63,6 +64,11 @@ export default function Dashboard({ onOpen, onSeeAll }: Props) {
   const invoiced = deals.filter((d) => d.invoiceNo)
   const running = steps.filter((s) => s < 6).length
   const total = deals.length
+  const todos = [
+    ...approved.map((d) => ({ d, text: 'Disetujui, terbitkan invoice' })),
+    ...sent.map((d) => ({ d, text: 'Terkirim, menunggu jawaban buyer' })),
+    ...draft.map((d) => ({ d, text: 'Draft belum dikirim' })),
+  ].slice(0, 5)
 
   const parts = [
     { label: 'Draft', n: draft.length, color: 'var(--s-draft)' },
@@ -92,6 +98,22 @@ export default function Dashboard({ onOpen, onSeeAll }: Props) {
   return (
     <>
       {error && <p className="err">Ada masalah: {error}</p>}
+      {todos.length > 0 && (
+        <div className="card todo">
+          <h2>Perlu tindakan</h2>
+          <ul>
+            {todos.map(({ d, text }) => (
+              <li key={d.id}>
+                <div>
+                  <b>{d.buyer}</b>
+                  <span>{d.quoteNo} · {text}</span>
+                </div>
+                <IconButton icon="next" label={'Buka ' + d.quoteNo} onClick={() => onOpen(d.id)} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <div className="kpis">
         <div className="kpi donut-card">
           <h3 style={{ margin: '0 0 12px', color: 'var(--ink)', fontSize: 15 }}>Status quotation</h3>

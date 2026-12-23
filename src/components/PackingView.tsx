@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import type { FormEvent } from 'react'
 import { emptyPacking } from '../lib/defaults'
 import { num, printAs } from '../lib/format'
 import { packingChecks } from '../lib/validate'
 import type { Invoice, PackingDetails, Profile, Shipment } from '../types'
+import { useAutoSave } from '../lib/useAutoSave'
 import DocMeta from './DocMeta'
 import IconButton from './IconButton'
 import Letterhead from './Letterhead'
@@ -26,8 +26,7 @@ const fmt = (iso: string) =>
 
 export default function PackingView({ invoice, shipment, seller, onSave }: Props) {
   const [p, setP] = useState<PackingDetails>(shipment?.packing ?? emptyPacking)
-  const [msg, setMsg] = useState('')
-  const [busy, setBusy] = useState(false)
+  const msg = useAutoSave(p, onSave)
 
   if (!invoice || !shipment) {
     return (
@@ -43,19 +42,6 @@ export default function PackingView({ invoice, shipment, seller, onSave }: Props
   const kemasan = [p.packCount, p.packType].filter(Boolean).join(' ') || '-'
   const checks = packingChecks(p, invoice.qty)
 
-  async function submit(e: FormEvent) {
-    e.preventDefault()
-    setBusy(true)
-    setMsg('')
-    try {
-      await onSave(p)
-      setMsg('Tersimpan.')
-    } catch (err) {
-      setMsg('Gagal menyimpan: ' + (err as Error).message)
-    }
-    setBusy(false)
-  }
-
   const field = (key: keyof PackingDetails, label: string, type = 'text', full = false) => (
     <div className={full ? 'full' : ''}>
       <label htmlFor={'pk-' + key}>{label}</label>
@@ -66,7 +52,7 @@ export default function PackingView({ invoice, shipment, seller, onSave }: Props
 
   return (
     <div className="card doc">
-      <form className="no-print" onSubmit={submit}>
+      <form className="no-print" onSubmit={(e) => e.preventDefault()}>
         <h3>Isi detail kemasan</h3>
         <div className="row">
           {field('packType', 'Jenis kemasan (misal: karung goni)', 'text', true)}
@@ -92,10 +78,9 @@ export default function PackingView({ invoice, shipment, seller, onSave }: Props
         </ul>
 
         <div className="bar">
-          <IconButton icon="save" label="Simpan packing list" type="submit" disabled={busy} />
           <IconButton icon="print" label="Cetak / simpan PDF" onClick={() => printAs(plNo)} />
         </div>
-        {msg && <p className="sub" style={{ marginTop: 10 }}>{msg}</p>}
+        <p className="sub" role="status">{msg}</p>
         <hr className="sep" />
       </form>
 

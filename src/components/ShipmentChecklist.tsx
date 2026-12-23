@@ -11,7 +11,7 @@ export default function ShipmentChecklist({ items, onToggle, disabled }: Props) 
 
   return (
     <>
-      <h3>Kesiapan shipment ({done}/{items.length})</h3>
+      <h3>Syarat siap ({done}/{items.length})</h3>
       <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
         {items.map((i) => (
           <li key={i.id}>

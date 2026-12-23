@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import type { FormEvent } from 'react'
 import { emptyDetails } from '../lib/defaults'
 import { blockingItems, buildChecklist } from '../lib/shipmentChecklist'
+import { useAutoSave } from '../lib/useAutoSave'
 import type { Invoice, ShipDetails, Shipment } from '../types'
 import IconButton from './IconButton'
 import ShipmentChecklist from './ShipmentChecklist'
@@ -33,8 +33,7 @@ const fmt = (iso: string) =>
 
 export default function ShipmentView({ invoice, shipment, onAdvance, onToggleCheck, onSaveDetails }: Props) {
   const [d, setD] = useState<ShipDetails>(shipment?.details ?? emptyDetails)
-  const [msg, setMsg] = useState('')
-  const [busy, setBusy] = useState(false)
+  const msg = useAutoSave(d, onSaveDetails)
 
   if (!invoice || !shipment) {
     return (
@@ -49,34 +48,45 @@ export default function ShipmentView({ invoice, shipment, onAdvance, onToggleChe
   const items = buildChecklist(invoice, shipment)
   const blocking = done ? [] : blockingItems(items, shipment.step + 1)
 
-  async function submit(e: FormEvent) {
-    e.preventDefault()
-    setBusy(true)
-    setMsg('')
-    try {
-      await onSaveDetails(d)
-      setMsg('Tersimpan.')
-    } catch (err) {
-      setMsg('Gagal menyimpan: ' + (err as Error).message)
-    }
-    setBusy(false)
-  }
+  const next = shipment.step + 1
+  const shown = items.filter((i) => i.stage <= Math.max(next, 2))
 
   return (
-    <div className="card doc">
-      <div className="dochead">
-        <b>Shipment {invoice.no.replace('INV', 'SHP')}</b>
-        <span className={'chip' + (done ? ' ok' : '')}>
-          {done ? 'Selesai' : STEPS[shipment.step]}
-        </span>
+    <>
+      <div className="card">
+        <div className="dochead">
+          <b>Shipment {invoice.no.replace('INV', 'SHP')}</b>
+          <span className={'chip' + (done ? ' ok' : '')}>{done ? 'Selesai' : STEPS[shipment.step]}</span>
+        </div>
+        <p className="sub">
+          {invoice.product} ke {invoice.port}
+          {(saved.etd || saved.eta) && ` · ETD ${fmt(saved.etd)} · ETA ${fmt(saved.eta)}`}
+        </p>
+        <ol className="steps">
+          {STEPS.map((s, i) => (
+            <li key={s} className={i < shipment.step || (done && i === shipment.step) ? 'done' : i === shipment.step ? 'now' : ''}>
+              <span>{s}</span>
+              <small>{shipment.dates[i] ?? ''}</small>
+            </li>
+          ))}
+        </ol>
       </div>
-      <p className="sub">
-        {invoice.product} ke {invoice.port}
-        {(saved.etd || saved.eta) && ` · ETD ${fmt(saved.etd)} · ETA ${fmt(saved.eta)}`}
-      </p>
 
-      <form onSubmit={submit}>
-        <h3>Detail pengiriman</h3>
+      <div className="split">
+        <div className="card">
+          {!done && <h2>Berikutnya: {STEPS[next]}</h2>}
+          <ShipmentChecklist items={done ? items : shown} onToggle={onToggleCheck} disabled={done} />
+          {blocking.length > 0 && (
+            <p className="sub">Kurang: {blocking.map((item) => item.label).join(', ')}.</p>
+          )}
+          <div className="bar">
+            <IconButton icon="next" tone="pri" label="Majukan status"
+              disabled={done || blocking.length > 0} onClick={onAdvance} />
+          </div>
+        </div>
+
+        <form className="card" onSubmit={(e) => e.preventDefault()}>
+          <h2>Detail pengiriman</h2>
         <div className="row">
           <div>
             <label htmlFor="blNo">Nomor B/L</label>
@@ -104,41 +114,9 @@ export default function ShipmentView({ invoice, shipment, onAdvance, onToggleChe
               onChange={(e) => setD({ ...d, eta: e.target.value })} />
           </div>
         </div>
-        <div className="bar">
-          <IconButton icon="save" label="Simpan detail" type="submit" disabled={busy} />
-        </div>
-        {msg && <p className="sub" style={{ marginTop: 10 }}>{msg}</p>}
-      </form>
-
-      <ShipmentChecklist items={items} onToggle={onToggleCheck} disabled={done} />
-
-      <h3>Status</h3>
-      <ul className="tl">
-        {STEPS.map((s, i) => {
-          const state =
-            i < shipment.step || (done && i === shipment.step)
-              ? 'done'
-              : i === shipment.step
-                ? 'now'
-                : ''
-          return (
-            <li key={s} className={state}>
-              <span>{s}</span>
-              <small>{shipment.dates[i] ?? ''}</small>
-            </li>
-          )
-        })}
-      </ul>
-      {blocking.length > 0 && (
-        <p className="sub">
-          Lengkapi dulu sebelum ke {STEPS[shipment.step + 1]}:{' '}
-          {blocking.map((item) => item.label).join(', ')}.
-        </p>
-      )}
-      <div className="bar">
-        <IconButton icon="next" tone="pri" label="Majukan status"
-          disabled={done || blocking.length > 0} onClick={onAdvance} />
+          <p className="sub" role="status">{msg}</p>
+        </form>
       </div>
-    </div>
+    </>
   )
 }

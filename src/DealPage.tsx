@@ -21,10 +21,10 @@ import type {
 const TABS = [
   ['calc', 'Kalkulator harga'],
   ['qt', 'Quotation'],
-  ['inv', 'Invoice'],
-  ['ship', 'Shipment'],
-  ['pack', 'Packing list'],
   ['pro', 'Proforma'],
+  ['inv', 'Invoice'],
+  ['pack', 'Packing list'],
+  ['ship', 'Shipment'],
 ] as const
 type Tab = (typeof TABS)[number][0]
 
