@@ -4,6 +4,7 @@ import GuideCard from './components/GuideCard'
 import IconButton from './components/IconButton'
 import InvoiceView from './components/InvoiceView'
 import PackingView from './components/PackingView'
+import Payments from './components/Payments'
 import ProformaView from './components/ProformaView'
 import Quotation from './components/Quotation'
 import ShipmentView from './components/ShipmentView'
@@ -264,6 +265,7 @@ export default function DealPage({ dealId, onBack, onOpen, onCreate }: Props) {
         <ProformaView deal={deal} status={qStatus} quoteNo={quoteNo} date={date} seller={seller} />
       )}
       {tab === 'inv' && <InvoiceView invoice={invoice} fallbackSeller={profile} />}
+      {tab === 'inv' && invoice && <Payments dealId={dealId} total={invoice.total} />}
       {tab === 'ship' && (
         <ShipmentView invoice={invoice} shipment={shipment}
           onAdvance={advanceShipment} onToggleCheck={toggleCheck}
