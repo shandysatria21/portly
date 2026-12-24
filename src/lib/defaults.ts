@@ -13,3 +13,11 @@ export const emptyDetails: ShipDetails = { blNo: '', containerNo: '', vessel: ''
 export const emptyPacking: PackingDetails = {
   packType: '', packCount: '', unitKg: '', netKg: '', grossKg: '', cbm: '', marks: '',
 }
+// "Deal baru" mulai kosong, supaya data contoh tidak ikut terkirim ke buyer asli
+export const emptyDeal: Deal = {
+  ...initialDeal,
+  buyer: '', port: '', product: '',
+  qty: 0, unit: 0, trucking: 0, packing: 0, handling: 0, docs: 0, freight: 0,
+}
+
+export const sampleDeal: Deal = { ...initialDeal, buyer: 'CONTOH: Tokyo Foods' }

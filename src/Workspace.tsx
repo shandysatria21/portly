@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import Dashboard from './components/Dashboard'
 import DealList from './components/DealList'
+import type { StatusFilter } from './components/DealList'
 import Icon from './components/Icon'
 import IconButton from './components/IconButton'
 import MasterPage from './components/MasterPage'
@@ -10,22 +11,30 @@ import {
   createDeal, deleteCustomer, deleteProduct, loadCustomers, loadProducts,
   saveCustomer, saveProduct,
 } from './lib/api'
-import { initialDeal } from './lib/defaults'
+import { emptyDeal, sampleDeal } from './lib/defaults'
 import { supabase } from './lib/supabase'
 
 type Page = 'dashboard' | 'deals' | 'customers' | 'products' | 'profile'
 
 const NAV: [Page, string, string][] = [
   ['dashboard', 'Dashboard', 'dashboard'],
-  ['deals', 'Quotation', 'quote'],
+  ['deals', 'Deal', 'quote'],
   ['customers', 'Buyer', 'buyer'],
   ['products', 'Produk', 'product'],
   ['profile', 'Profil perusahaan', 'building'],
 ]
 
+const DEAL_VIEWS: [StatusFilter, string][] = [
+  ['all', 'Semua'],
+  ['draft', 'Draft'],
+  ['sent', 'Terkirim'],
+  ['approved', 'Disetujui'],
+  ['invoiced', 'Invoice'],
+]
+
 const TITLES: Record<Page, string> = {
   dashboard: 'Dashboard',
-  deals: 'Quotation',
+  deals: 'Deal',
   customers: 'Buyer',
   products: 'Produk',
   profile: 'Profil perusahaan',
@@ -36,17 +45,18 @@ export default function Workspace({ email }: { email: string }) {
   const [activeId, setActiveId] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
   const [error, setError] = useState('')
+  const [view, setView] = useState<StatusFilter>('all')
 
   const open = (id: string) => {
     setPage('deals')
     setActiveId(id)
   }
 
-  const create = async () => {
+  const create = async (start = emptyDeal) => {
     setCreating(true)
     setError('')
     try {
-      open(await createDeal(initialDeal))
+      open(await createDeal(start))
     } catch (e) {
       setError((e as Error).message)
     } finally {
@@ -56,7 +66,16 @@ export default function Workspace({ email }: { email: string }) {
 
   const go = (p: Page) => {
     setPage(p)
-    if (p === 'deals') setActiveId(null)
+    if (p === 'deals') {
+      setActiveId(null)
+      setView('all')
+    }
+  }
+
+  const show = (v: StatusFilter) => {
+    setPage('deals')
+    setActiveId(null)
+    setView(v)
   }
 
   return (
@@ -68,11 +87,21 @@ export default function Workspace({ email }: { email: string }) {
         </div>
         <nav className="side-nav">
           {NAV.map(([id, label, icon]) => (
-            <button key={id} className={page === id ? 'on' : ''} onClick={() => go(id)}
-              title={label} aria-label={label}>
-              <Icon name={icon} />
-              <span className="nav-lbl">{label}</span>
-            </button>
+            <Fragment key={id}>
+              <button className={page === id ? 'on' : ''} onClick={() => go(id)}
+                title={label} aria-label={label}>
+                <Icon name={icon} />
+                <span className="nav-lbl">{label}</span>
+              </button>
+              {id === 'deals' && page === 'deals' && (
+                <div className="side-sub">
+                  {DEAL_VIEWS.map(([v, name]) => (
+                    <button key={v} className={!activeId && view === v ? 'on' : ''}
+                      onClick={() => show(v)}>{name}</button>
+                  ))}
+                </div>
+              )}
+            </Fragment>
           ))}
         </nav>
         <div className="side-foot">
@@ -89,8 +118,14 @@ export default function Workspace({ email }: { email: string }) {
         <div className="page-title">
           <h1>{TITLES[page]}</h1>
           {page === 'dashboard' && (
-            <IconButton icon="plus" tone="pri" label="Quotation baru"
-              onClick={create} disabled={creating} />
+            <div className="grow">
+              <button className="btn cta" onClick={() => create(sampleDeal)} disabled={creating}>
+                <Icon name="copy" />Coba contoh
+              </button>
+              <button className="btn pri cta" onClick={() => create()} disabled={creating}>
+                <Icon name="plus" />Deal baru
+              </button>
+            </div>
           )}
         </div>
         {error && <p className="err">Ada masalah: {error}</p>}
@@ -131,9 +166,9 @@ export default function Workspace({ email }: { email: string }) {
         )}
         {page === 'deals' && (activeId ? (
           <DealPage key={activeId} dealId={activeId} onBack={() => setActiveId(null)}
-            onOpen={setActiveId} onCreate={create} />
+            onOpen={setActiveId} onCreate={() => create()} />
         ) : (
-          <DealList onOpen={setActiveId} onCreate={create} creating={creating} />
+          <DealList key={view} initialStatus={view} onOpen={setActiveId} onCreate={() => create()} creating={creating} />
         ))}
       </section>
     </div>
