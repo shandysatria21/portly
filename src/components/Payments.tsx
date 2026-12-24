@@ -6,11 +6,23 @@ import IconButton from './IconButton'
 
 const todayIso = () => new Date().toLocaleDateString('sv-SE')
 
-export default function Payments({ dealId, total }: { dealId: string; total: number }) {
+const KINDS = { dp: 'Uang muka', termin: 'Termin', full: 'Pelunasan', manual: 'Nominal lain' }
+type Kind = keyof typeof KINDS
+const PERCENTS = Array.from({ length: 21 }, (_, i) => i * 5) // 0, 5, ... 100
+
+interface Props {
+  dealId: string
+  total: number
+  advance: number // persen uang muka dari kalkulator
+}
+
+export default function Payments({ dealId, total, advance }: Props) {
   const [data, setData] = useState<{ invoiceId: string; rows: Payment[] } | null>(null)
   const [version, setVersion] = useState(0)
   const [date, setDate] = useState(todayIso)
   const [amount, setAmount] = useState('')
+  const [picked, setPicked] = useState<Kind | null>(null)
+  const [pct, setPct] = useState(advance)
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -26,7 +38,15 @@ export default function Payments({ dealId, total }: { dealId: string; total: num
   // Dihitung dalam sen supaya tidak meleset karena pembulatan
   const paid = (data?.rows ?? []).reduce((t, p) => t + Math.round(p.amount * 100), 0)
   const rest = Math.round(total * 100) - paid
-  const value = Math.round(Number(amount) * 100) / 100
+  // Belum ada pembayaran: mulai dari uang muka. Sudah ada: mulai dari pelunasan.
+  const kind: Kind = picked ?? (paid === 0 ? 'dp' : 'full')
+  const usesPct = kind === 'dp' || kind === 'termin'
+  const share = Math.round((Math.round(total * 100) * pct) / 100)
+  const cents = kind === 'manual' ? Math.round(Number(amount) * 100)
+    : kind === 'full' ? rest
+    : Math.min(share, rest)
+  const value = Math.max(0, cents) / 100
+  const percents = PERCENTS.includes(pct) ? PERCENTS : [...PERCENTS, pct].sort((a, b) => a - b)
   const status = paid === 0 ? 'Belum dibayar' : rest > 0 ? 'Sebagian' : rest === 0 ? 'Lunas' : 'Lebih bayar'
 
   const run = async (job: () => Promise<void>) => {
@@ -44,8 +64,11 @@ export default function Payments({ dealId, total }: { dealId: string; total: num
 
   const add = () => run(async () => {
     if (!data) return
-    await addPayment(data.invoiceId, { paidOn: date, amount: value, note: note.trim() })
+    const title = kind === 'manual' ? '' : usesPct ? `${KINDS[kind]} ${pct}%` : KINDS[kind]
+    const full = [title, note.trim()].filter(Boolean).join(', ')
+    await addPayment(data.invoiceId, { paidOn: date, amount: value, note: full })
     setAmount('')
+    setPicked(null)
     setNote('')
   })
 
@@ -88,18 +111,36 @@ export default function Payments({ dealId, total }: { dealId: string; total: num
               <input id="pay-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
             </div>
             <div className="f">
+              <label htmlFor="pay-kind">Jenis</label>
+              <select id="pay-kind" value={kind} onChange={(e) => setPicked(e.target.value as Kind)}>
+                {Object.entries(KINDS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+              </select>
+            </div>
+            {usesPct && (
+              <div className="f">
+                <label htmlFor="pay-pct">Persen dari total</label>
+                <select id="pay-pct" value={pct} onChange={(e) => setPct(Number(e.target.value))}>
+                  {percents.map((n) => <option key={n} value={n}>{n}%</option>)}
+                </select>
+              </div>
+            )}
+            <div className="f">
               <label htmlFor="pay-amount">Jumlah (USD)</label>
-              <input id="pay-amount" type="number" min="0" step="0.01" value={amount}
+              <input id="pay-amount" type="number" min="0" step="0.01"
+                value={kind === 'manual' ? amount : value.toFixed(2)} readOnly={kind !== 'manual'}
                 onChange={(e) => setAmount(e.target.value)} />
             </div>
             <div className="f grow2">
               <label htmlFor="pay-note">Catatan</label>
-              <input id="pay-note" value={note} placeholder="Misalnya uang muka"
+              <input id="pay-note" value={note} placeholder="Misalnya nama bank"
                 onChange={(e) => setNote(e.target.value)} />
             </div>
             <IconButton icon="plus" tone="pri" label="Tambah pembayaran" onClick={add}
               disabled={busy || !date || !(value > 0)} />
           </div>
+          {usesPct && share > rest && rest > 0 && (
+            <p className="hint">Melebihi sisa tagihan, jadi jumlahnya disamakan dengan sisa.</p>
+          )}
         </>
       )}
     </div>

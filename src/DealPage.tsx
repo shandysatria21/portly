@@ -265,7 +265,8 @@ export default function DealPage({ dealId, onBack, onOpen, onCreate }: Props) {
         <ProformaView deal={deal} status={qStatus} quoteNo={quoteNo} date={date} seller={seller} />
       )}
       {tab === 'inv' && <InvoiceView invoice={invoice} fallbackSeller={profile} />}
-      {tab === 'inv' && invoice && <Payments dealId={dealId} total={invoice.total} />}
+      {tab === 'inv' && invoice && <Payments dealId={dealId} total={invoice.total}
+        advance={['advance', 'partial'].includes(deal.payMethod) ? deal.payAdvance : 30} />}
       {tab === 'ship' && (
         <ShipmentView invoice={invoice} shipment={shipment}
           onAdvance={advanceShipment} onToggleCheck={toggleCheck}
