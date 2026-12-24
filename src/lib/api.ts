@@ -322,10 +322,25 @@ export async function saveShipmentDetails(id: string, d: ShipDetails) {
   }
 }
 
-export async function loadShipmentSteps(): Promise<number[]> {
-  const { data, error } = await supabase.from('shipments').select('step')
-  if (error) throw error
-  return (data ?? []).map((r) => Number(r.step))
+export interface ShipmentSummary {
+  dealId: string
+  step: number
+  etd: string
+}
+
+export async function loadShipments(): Promise<ShipmentSummary[]> {
+  const [sh, inv] = await Promise.all([
+    supabase.from('shipments').select('invoice_id, step, etd'),
+    supabase.from('invoices').select('id, deal_id'),
+  ])
+  if (sh.error) throw sh.error
+  if (inv.error) throw inv.error
+  const dealOf = new Map((inv.data ?? []).map((i) => [String(i.id), String(i.deal_id)]))
+  return (sh.data ?? []).map((r) => ({
+    dealId: dealOf.get(String(r.invoice_id)) ?? '',
+    step: Number(r.step),
+    etd: r.etd ? String(r.etd) : '',
+  }))
 }
 
 export async function deleteDeal(id: string) {
