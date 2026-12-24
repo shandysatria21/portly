@@ -14,6 +14,7 @@ import type { VersionInfo } from './lib/api'
 import { emptyDetails, emptyPacking } from './lib/defaults'
 import { blockingItems, buildChecklist } from './lib/shipmentChecklist'
 import { today } from './lib/format'
+import { nextStep } from './lib/nextStep'
 import type {
   Customer, Deal, Invoice, PackingDetails, Product, Profile, QStatus, ShipDetails, Shipment,
 } from './types'
@@ -202,6 +203,8 @@ export default function DealPage({ dealId, onBack, onOpen, onCreate }: Props) {
     )
   }
 
+  const guide = nextStep(deal, qStatus, invoice, shipment)
+
   return (
     <>
       <div className="crumb">
@@ -229,6 +232,12 @@ export default function DealPage({ dealId, onBack, onOpen, onCreate }: Props) {
           )}
         </div>
       )}
+      <div className="notice">
+        <span><b>Langkah berikutnya: {guide.title}.</b> {guide.help}</span>
+        {tab !== guide.tab && (
+          <IconButton icon="next" label={guide.title} onClick={() => setTab(guide.tab)} />
+        )}
+      </div>
       <nav className="subnav">
         {TABS.map(([id, label]) => (
           <button key={id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>
