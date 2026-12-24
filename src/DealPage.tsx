@@ -266,6 +266,7 @@ export default function DealPage({ dealId, onBack, onOpen, onCreate }: Props) {
       )}
       {tab === 'inv' && <InvoiceView invoice={invoice} fallbackSeller={profile} />}
       {tab === 'inv' && invoice && <Payments dealId={dealId} total={invoice.total}
+        method={deal.payMethod} days={deal.payDays}
         advance={['advance', 'partial'].includes(deal.payMethod) ? deal.payAdvance : 30} />}
       {tab === 'ship' && (
         <ShipmentView invoice={invoice} shipment={shipment}

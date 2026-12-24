@@ -8,7 +8,7 @@ export interface Payment {
 }
 
 export async function loadPayments(dealId: string) {
-  const inv = await supabase.from('invoices').select('id').eq('deal_id', dealId).single()
+  const inv = await supabase.from('invoices').select('id, issued_at').eq('deal_id', dealId).single()
   if (inv.error) throw inv.error
   const invoiceId = String(inv.data.id)
   const { data, error } = await supabase.from('payments')
@@ -17,7 +17,7 @@ export async function loadPayments(dealId: string) {
   const rows: Payment[] = (data ?? []).map((r) => ({
     id: String(r.id), paidOn: String(r.paid_on), amount: Number(r.amount_usd), note: String(r.note),
   }))
-  return { invoiceId, rows }
+  return { invoiceId, issuedAt: String(inv.data.issued_at), rows }
 }
 
 export async function addPayment(invoiceId: string, p: Omit<Payment, 'id'>) {

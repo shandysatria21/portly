@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { listDeals, loadShipments } from '../lib/api'
 import type { DealSummary, ShipmentSummary } from '../lib/api'
+import { defaultDue, loadReceivables } from '../lib/dues'
+import type { Receivable } from '../lib/dues'
 import { usd } from '../lib/format'
 import Icon from './Icon'
 import IconButton from './IconButton'
@@ -18,6 +20,7 @@ export default function Dashboard({ onOpen, onSeeAll }: Props) {
   const [deals, setDeals] = useState<DealSummary[] | null>(null)
   const [shipments, setShipments] = useState<ShipmentSummary[]>([])
   const [error, setError] = useState('')
+  const [bills, setBills] = useState<Receivable[]>([])
 
   useEffect(() => {
     let cancelled = false
@@ -32,6 +35,10 @@ export default function Dashboard({ onOpen, onSeeAll }: Props) {
         setError(e.message)
         setDeals([])
       })
+    // Dipisah supaya dashboard tetap tampil kalau tabel pembayaran belum dibuat
+    loadReceivables()
+      .then((r) => { if (!cancelled) setBills(r) })
+      .catch((e: Error) => { if (!cancelled) setError(e.message) })
     return () => { cancelled = true }
   }, [])
 
@@ -58,7 +65,28 @@ export default function Dashboard({ onOpen, onSeeAll }: Props) {
         : `ETD ${date}, lengkapi shipment`
       return [{ d, tag: 'Shipment', tone: '', text }]
     })
+  // Tagihan yang belum lunas dan jatuh tempo dalam 7 hari atau sudah lewat
+  const soon = new Date()
+  soon.setDate(soon.getDate() + 7)
+  const soonIso = soon.toLocaleDateString('sv-SE')
+  const payTodos = bills
+    .flatMap((b) => {
+      const d = deals.find((x) => x.id === b.dealId)
+      if (!d || b.restCents <= 0) return []
+      const due = b.dueOn ?? defaultDue(b.issuedAt, d.payMethod, d.payDays)
+      return due <= soonIso ? [{ d, due, rest: b.restCents / 100 }] : []
+    })
+    .sort((a, b) => a.due.localeCompare(b.due))
+    .map(({ d, due, rest }) => {
+      const date = new Date(due + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })
+      const late = due < todayIso
+      return {
+        d, tag: 'Tagihan', tone: late ? 'off' : '',
+        text: `${late ? 'Lewat tempo sejak' : 'Jatuh tempo'} ${date}, sisa ${usd(rest)}`,
+      }
+    })
   const todos = [
+    ...payTodos,
     ...shipTodos,
     ...approved.map((d) => ({ d, tag: 'Disetujui', tone: 'ok', text: 'Terbitkan invoice' })),
     ...sent.map((d) => ({ d, tag: 'Terkirim', tone: '', text: 'Menunggu jawaban buyer' })),
@@ -94,7 +122,7 @@ export default function Dashboard({ onOpen, onSeeAll }: Props) {
           <h2>Perlu tindakan</h2>
           <ul>
             {todos.map(({ d, tag, tone, text }) => (
-              <li key={d.id}>
+              <li key={d.id + tag}>
                 <div>
                   <b>{d.buyer}</b>
                   <span>{d.quoteNo}: {text}</span>
