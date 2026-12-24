@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import Calculator from './components/Calculator'
+import GuideCard from './components/GuideCard'
 import IconButton from './components/IconButton'
 import InvoiceView from './components/InvoiceView'
 import PackingView from './components/PackingView'
@@ -232,12 +233,6 @@ export default function DealPage({ dealId, onBack, onOpen, onCreate }: Props) {
           )}
         </div>
       )}
-      <div className="notice">
-        <span><b>Langkah berikutnya: {guide.title}.</b> {guide.help}</span>
-        {tab !== guide.tab && (
-          <IconButton icon="next" label={guide.title} onClick={() => setTab(guide.tab)} />
-        )}
-      </div>
       <nav className="subnav">
         {TABS.map(([id, label]) => (
           <button key={id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>
@@ -278,6 +273,8 @@ export default function DealPage({ dealId, onBack, onOpen, onCreate }: Props) {
         <PackingView invoice={invoice} shipment={shipment}
           seller={invoice?.seller ?? profile} onSave={savePack} />
       )}
+      <div className="guide-space" />
+      <GuideCard guide={guide} showGo={tab !== guide.tab} onGo={() => setTab(guide.tab)} />
     </>
   )
 }

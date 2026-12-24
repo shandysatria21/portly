@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import Login from './components/Login'
+import Welcome from './components/Welcome'
 import NewPassword from './components/NewPassword'
 import { supabase } from './lib/supabase'
 import Workspace from './Workspace'
@@ -27,5 +28,10 @@ export default function App() {
     return <main><NewPassword onDone={() => setRecovering(false)} /></main>
   }
   if (!session) return <main><Login /></main>
-  return <Workspace key={session.user.id} email={session.user.email ?? ''} />
+  return (
+    <>
+      <Workspace key={session.user.id} email={session.user.email ?? ''} />
+      <Welcome userId={session.user.id} />
+    </>
+  )
 }
