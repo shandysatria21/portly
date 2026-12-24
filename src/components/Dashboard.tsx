@@ -4,7 +4,6 @@ import type { DealSummary, ShipmentSummary } from '../lib/api'
 import { defaultDue, loadReceivables } from '../lib/dues'
 import type { Receivable } from '../lib/dues'
 import { usd } from '../lib/format'
-import Icon from './Icon'
 import IconButton from './IconButton'
 
 const STATUS = ['Draft', 'Terkirim', 'Disetujui']
@@ -94,22 +93,21 @@ export default function Dashboard({ onOpen, onSeeAll }: Props) {
   ].slice(0, 5)
 
   const kpis = [
-    { icon: 'draft', label: 'Draft', value: draft.length, sub: usd(sum(draft)) },
-    { icon: 'send', label: 'Menunggu buyer', value: sent.length, sub: usd(sum(sent)) },
-    { icon: 'check', label: 'Disetujui', value: approved.length, sub: usd(sum(approved)) },
-    { icon: 'invoice', label: 'Invoice terbit', value: invoiced.length, sub: usd(sum(invoiced)) },
-    { icon: 'ship', label: 'Shipment berjalan', value: running, sub: `${shipments.length - running} selesai` },
+    { label: 'Draft', value: draft.length, sub: usd(sum(draft)) },
+    { label: 'Menunggu buyer', value: sent.length, sub: usd(sum(sent)) },
+    { label: 'Disetujui', value: approved.length, sub: usd(sum(approved)) },
+    { label: 'Invoice terbit', value: invoiced.length, sub: usd(sum(invoiced)) },
+    { label: 'Shipment berjalan', value: running, sub: `${shipments.length - running} selesai` },
   ]
 
   return (
-    <>
+    <div className="dash">
       {error && <p className="err">Ada masalah: {error}</p>}
       <div className="kpis">
         {kpis.map((k) => (
           <div key={k.label} className="kpi">
             <div className="kpi-top">
               <span className="lbl">{k.label}</span>
-              <span className="kpi-ic"><Icon name={k.icon} /></span>
             </div>
             <div className="kpi-val">{k.value}</div>
             <small>{k.sub}</small>
@@ -166,6 +164,6 @@ export default function Dashboard({ onOpen, onSeeAll }: Props) {
           </div>
         )}
       </div>
-    </>
+    </div>
   )
 }
