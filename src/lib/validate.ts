@@ -1,4 +1,4 @@
-import { num } from './format'
+import { BULK, packCountFor } from './packing'
 import type { PackingDetails } from '../types'
 
 export type CheckLevel = 'ok' | 'warn' | 'err'
@@ -7,6 +7,8 @@ export interface Check {
   level: CheckLevel
   text: string
 }
+
+const num = (n: number, d = 0) => n.toLocaleString('id-ID', { maximumFractionDigits: d })
 
 const toNum = (s: string) => {
   if (s.trim() === '') return null
@@ -23,7 +25,15 @@ export function packingChecks(p: PackingDetails, invoiceQty: number): Check[] {
   const net = netInput ?? invoiceQty
 
   // 1. Jumlah kemasan × berat per kemasan vs berat bersih
-  if (count !== null && unit !== null && count > 0 && unit > 0) {
+  const auto = unit === null ? null : packCountFor(net, unit)
+  if (p.packType === BULK) {
+    // Barang curah tidak punya hitungan kemasan
+  } else if (auto && auto.lastKg > 0 && count === auto.count) {
+    out.push({
+      level: 'warn',
+      text: `${num(count)} kemasan, kemasan terakhir berisi ${num(auto.lastKg, 3)} kg.`,
+    })
+  } else if (count !== null && unit !== null && count > 0 && unit > 0) {
     const calc = count * unit
     const diff = net - calc
     if (Math.abs(diff) < 0.0005) {

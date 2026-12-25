@@ -1,3 +1,4 @@
+import { BULK } from './packing'
 import { packingChecks } from './validate'
 import type { Invoice, Shipment } from '../types'
 
@@ -14,7 +15,7 @@ const filled = (v: string) => v.trim() !== ''
 export function buildChecklist(invoice: Invoice, shipment: Shipment): ChecklistItem[] {
   const { details: d, packing: p, checklist } = shipment
   const packingOk =
-    [p.packCount, p.unitKg, p.grossKg].every(filled) &&
+    (p.packType === BULK ? [p.grossKg] : [p.packCount, p.unitKg, p.grossKg]).every(filled) &&
     packingChecks(p, invoice.qty).every((c) => c.level !== 'err')
 
   const auto = (id: string, stage: number, label: string, done: boolean): ChecklistItem =>
