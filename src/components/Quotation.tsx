@@ -1,4 +1,5 @@
 import { calcPrice } from '../lib/calc'
+import { quoteError } from '../lib/quoteValidation'
 import { num, printAs, usd } from '../lib/format'
 import type { Deal, Profile, QStatus } from '../types'
 import DocMeta from './DocMeta'
@@ -12,17 +13,20 @@ interface Props {
   deal: Deal
   status: QStatus
   hasInvoice: boolean
+  busy: boolean
   quoteNo: string
   date: string
   seller: Profile
-  onStatus: (s: QStatus) => void
+  onStatus: (s: 1 | 2) => void
   onIssue: () => void
 }
 
 export default function Quotation({
-  deal, status, hasInvoice, quoteNo, date, seller, onStatus, onIssue,
+  deal, status, hasInvoice, busy, quoteNo, date, seller, onStatus, onIssue,
 }: Props) {
   const r = calcPrice(deal)
+  const invalid = quoteError(deal)
+  if (!r || invalid) return <p className="err">{invalid ?? 'Harga penawaran belum tersedia.'}</p>
   const terms = paymentLines(deal, r.total)
   return (
     <div className="card doc">
@@ -53,10 +57,10 @@ export default function Quotation({
       <p className="sub">Penawaran berlaku 14 hari sejak tanggal terbit.</p>
         <div className="bar">
         <IconButton icon="print" label="Cetak / simpan PDF" onClick={() => printAs(quoteNo)} />
-        <IconButton icon="send" label="Tandai terkirim" disabled={status !== 0} onClick={() => onStatus(1)} />
-        <IconButton icon="check" label="Buyer menyetujui" disabled={status !== 1} onClick={() => onStatus(2)} />
+        <IconButton icon="send" label="Tandai terkirim" disabled={busy || status !== 0} onClick={() => onStatus(1)} />
+        <IconButton icon="check" label="Buyer menyetujui" disabled={busy || status !== 1} onClick={() => onStatus(2)} />
         <IconButton icon="invoice" tone="pri" label="Terbitkan invoice"
-          disabled={status !== 2 || hasInvoice} onClick={onIssue} />
+          disabled={busy || status !== 2 || hasInvoice} onClick={onIssue} />
       </div>
     </div>
   )

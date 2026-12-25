@@ -10,13 +10,14 @@ import ProformaView from './components/ProformaView'
 import Quotation from './components/Quotation'
 import ShipmentView from './components/ShipmentView'
 import {
-  createDeal, createInvoice, deleteDeal, emptyProfile, loadCustomers, loadDeal,
-  loadProducts, loadProfile, saveChecklist, saveDeal, savePacking, saveShipment, saveShipmentDetails,
+  changeQuoteStatus, createDeal, createInvoice, deleteDeal, emptyProfile, loadCustomers, loadDeal,
+  loadProducts, loadProfile, saveChecklist, saveDraft, savePacking, saveShipment, saveShipmentDetails,
 } from './lib/api'
 import type { VersionInfo } from './lib/api'
-import { emptyDetails, emptyPacking } from './lib/defaults'
+import { quoteError } from './lib/quoteValidation'
 import { blockingItems, buildChecklist } from './lib/shipmentChecklist'
 import { today } from './lib/format'
+import { todayIso } from './lib/dueDate'
 import { nextStep } from './lib/nextStep'
 import type {
   Customer, Deal, Invoice, PackingDetails, Product, Profile, QStatus, ShipDetails, Shipment,
@@ -47,6 +48,8 @@ interface Props {
 
 export default function DealPage({ dealId, onBack, onOpen, onCreate }: Props) {
   const [loading, setLoading] = useState(true)
+  const [busy, setBusy] = useState(false)
+  const [shipmentBusy, setShipmentBusy] = useState(false)
   const [error, setError] = useState('')
   const [tab, setTab] = useState<Tab>('calc')
   const [quoteNo, setQuoteNo] = useState('')
@@ -98,23 +101,24 @@ export default function DealPage({ dealId, onBack, onOpen, onCreate }: Props) {
 
   // Simpan otomatis 0,6 detik setelah perubahan terakhir
   useEffect(() => {
-    if (!deal) return
+    if (!deal || locked || busy) return
     const t = setTimeout(() => {
-      saveDeal(dealId, deal, qStatus).catch((e: Error) => setError(e.message))
+      saveDraft(dealId, deal).catch((e: Error) => setError(e.message))
     }, 600)
     return () => clearTimeout(t)
-  }, [dealId, deal, qStatus])
+  }, [dealId, deal, locked, busy])
 
   const patch = (p: Partial<Deal>) => {
-    if (locked) return
+    if (locked || busy) return
     setDeal((d) => (d ? { ...d, ...p } : d))
   }
 
   // Simpan perubahan terakhir sebelum pindah halaman
   const flush = async () => {
-    if (!deal) return true
+    if (busy) return false
+    if (!deal || locked) return true
     try {
-      await saveDeal(dealId, deal, qStatus)
+      await saveDraft(dealId, deal)
       return true
     } catch (e) {
       setError((e as Error).message)
@@ -150,28 +154,66 @@ export default function DealPage({ dealId, onBack, onOpen, onCreate }: Props) {
     }
   }
 
-  const issueInvoice = async () => {
-    if (!deal) return
+  const changeStatus = async (status: 1 | 2) => {
+    if (!deal || busy || qStatus !== status - 1) return
+    const invalid = quoteError(deal)
+    if (invalid) {
+      setError(invalid)
+      return
+    }
+    setBusy(true)
+    setError('')
     try {
-      const r = await createInvoice(dealId, deal)
-      setInvoice(r.invoice)
-      setShipment({ step: 0, dates: [today()], details: emptyDetails, packing: emptyPacking, checklist: {} })
-      setShipmentId(r.shipmentId)
-      setTab('inv')
+      await changeQuoteStatus(dealId, deal, status)
+      setQStatus(status)
     } catch (e) {
       setError((e as Error).message)
+    } finally {
+      setBusy(false)
     }
   }
 
-  const advanceShipment = () => {
-    if (!invoice || !shipment || !shipmentId || shipment.step >= 6) return
+  const issueInvoice = async () => {
+    if (!deal || busy || (invoice && shipment)) return
+    if (!invoice) {
+      const invalid = quoteError(deal)
+      if (invalid || qStatus !== 2) {
+        setError(invalid ?? 'Setujui quotation sebelum menerbitkan invoice.')
+        return
+      }
+    }
+    setBusy(true)
+    setError('')
+    try {
+      const result = await createInvoice(dealId)
+      setInvoice(result.invoice)
+      setShipment(result.shipment)
+      setShipmentId(result.shipmentId)
+      setTab('inv')
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const advanceShipment = async () => {
+    if (!invoice || !shipment || !shipmentId || shipmentBusy || shipment.step >= 6) return
     const next = shipment.step + 1
     if (blockingItems(buildChecklist(invoice, shipment), next).length > 0) return
     const dates = [...shipment.dates]
     dates[next] = today()
-    const updated = { ...shipment, step: next, dates }
-    setShipment(updated)
-    saveShipment(shipmentId, updated).catch((e: Error) => setError(e.message))
+    const departedOn = next === 3 ? todayIso() : shipment.departedOn
+    setShipmentBusy(true)
+    setError('')
+    try {
+      await saveShipment(shipmentId, { ...shipment, step: next, dates, departedOn })
+      setShipment((current) => current && { ...current, step: next, dates, departedOn })
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setShipmentBusy(false)
+    }
   }
 
   // Centang checklist langsung tersimpan
@@ -253,16 +295,22 @@ export default function DealPage({ dealId, onBack, onOpen, onCreate }: Props) {
           <IconButton icon="copy" label="Buat revisi" onClick={makeRevision} />
         </div>
       )}
-      {error && <p className="err">Ada masalah: {error}</p>}
+      {error && <p className="err" role="alert">Ada masalah: {error}</p>}
+      {invoice && !shipment && (
+        <div className="notice">
+          <span>Invoice sudah terbit. Buat shipment untuk melanjutkan.</span>
+          <button type="button" disabled={busy} onClick={issueInvoice}>Buat shipment</button>
+        </div>
+      )}
       {tab === 'calc' && (
         <Calculator deal={deal} onChange={patch} locked={locked}
           customers={customers} products={products}
-          status={qStatus} onSend={() => setQStatus(1)} />
+          status={qStatus} busy={busy} onSend={() => changeStatus(1)} />
       )}
       {tab === 'qt' && (
-        <Quotation deal={deal} status={qStatus} hasInvoice={!!invoice}
+        <Quotation deal={deal} status={qStatus} hasInvoice={!!invoice} busy={busy}
           quoteNo={quoteNo} date={date} seller={seller}
-          onStatus={setQStatus} onIssue={issueInvoice} />
+          onStatus={changeStatus} onIssue={issueInvoice} />
       )}
       {tab === 'pro' && (
         <ProformaView deal={deal} status={qStatus} quoteNo={quoteNo} date={date} seller={seller} />
@@ -270,11 +318,11 @@ export default function DealPage({ dealId, onBack, onOpen, onCreate }: Props) {
       {tab === 'inv' && <InvoiceView invoice={invoice} fallbackSeller={profile}
         paidCents={paid?.dealId === dealId ? paid.cents : null} />}
       {tab === 'inv' && invoice && <Payments dealId={dealId} total={invoice.total} onPaid={setPaid}
-        method={deal.payMethod} days={deal.payDays}
+        method={deal.payMethod} days={deal.payDays} departedOn={shipment?.departedOn ?? null}
         advance={['advance', 'partial'].includes(deal.payMethod) ? deal.payAdvance : 30} />}
       {tab === 'ship' && (
         <ShipmentView invoice={invoice} shipment={shipment}
-          onAdvance={advanceShipment} onToggleCheck={toggleCheck}
+          advancing={shipmentBusy} onAdvance={advanceShipment} onToggleCheck={toggleCheck}
           onSaveDetails={saveDetails} />
       )}
       {tab === 'pack' && (

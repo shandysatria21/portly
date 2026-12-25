@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { listDeals, loadShipments } from '../lib/api'
 import type { DealSummary, ShipmentSummary } from '../lib/api'
-import { defaultDue, loadReceivables } from '../lib/dues'
+import { loadReceivables } from '../lib/dues'
+import { resolveDue, todayIso } from '../lib/dueDate'
 import type { Receivable } from '../lib/dues'
 import { usd } from '../lib/format'
 import IconButton from './IconButton'
@@ -13,7 +14,7 @@ interface Props {
   onSeeAll: () => void
 }
 
-const sum = (a: DealSummary[]) => a.reduce((t, d) => t + d.total, 0)
+const sum = (a: DealSummary[]) => a.reduce((t, d) => t + (d.total ?? 0), 0)
 
 export default function Dashboard({ onOpen, onSeeAll }: Props) {
   const [deals, setDeals] = useState<DealSummary[] | null>(null)
@@ -49,7 +50,7 @@ export default function Dashboard({ onOpen, onSeeAll }: Props) {
   const invoiced = deals.filter((d) => d.invoiceNo)
   const active = shipments.filter((s) => s.step < 6)
   const running = active.length
-  const todayIso = new Date().toLocaleDateString('sv-SE')
+  const today = todayIso()
   // ETD terdekat di atas, yang belum punya ETD di bawah
   const shipTodos = [...active]
     .sort((a, b) => (a.etd || '9999').localeCompare(b.etd || '9999'))
@@ -60,7 +61,7 @@ export default function Dashboard({ onOpen, onSeeAll }: Props) {
       // Tahap 3 = kapal berangkat
       const text = !s.etd ? 'Lengkapi jadwal shipment'
         : s.step >= 3 ? 'Pantau sampai selesai'
-        : s.etd < todayIso ? `ETD ${date} sudah lewat, cek jadwal`
+        : s.etd < today ? `ETD ${date} sudah lewat, cek jadwal`
         : `ETD ${date}, lengkapi shipment`
       return [{ d, tag: 'Shipment', tone: '', text }]
     })
@@ -72,13 +73,13 @@ export default function Dashboard({ onOpen, onSeeAll }: Props) {
     .flatMap((b) => {
       const d = deals.find((x) => x.id === b.dealId)
       if (!d || b.restCents <= 0) return []
-      const due = b.dueOn ?? defaultDue(b.issuedAt, d.payMethod, d.payDays)
-      return due <= soonIso ? [{ d, due, rest: b.restCents / 100 }] : []
+      const due = resolveDue(d.payMethod, d.payDays, b.dueOn, b.departedOn, b.acceptedOn)
+      return due && due <= soonIso ? [{ d, due, rest: b.restCents / 100 }] : []
     })
     .sort((a, b) => a.due.localeCompare(b.due))
     .map(({ d, due, rest }) => {
       const date = new Date(due + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })
-      const late = due < todayIso
+      const late = due < today
       return {
         d, tag: 'Tagihan', tone: late ? 'off' : '',
         text: `${late ? 'Lewat tempo sejak' : 'Jatuh tempo'} ${date}, sisa ${usd(rest)}`,
@@ -151,7 +152,7 @@ export default function Dashboard({ onOpen, onSeeAll }: Props) {
                   <tr key={r.id}>
                     <td><button className="link" onClick={() => onOpen(r.id)}>{r.quoteNo}</button></td>
                     <td>{r.buyer}</td>
-                    <td className="r">{usd(r.total)}</td>
+                    <td className="r">{r.total === null ? 'Belum dihitung' : usd(r.total)}</td>
                     <td>
                       {r.invoiceNo
                         ? <span className="chip ok">Invoice {r.invoiceNo}</span>

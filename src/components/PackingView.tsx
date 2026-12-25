@@ -35,7 +35,9 @@ export default function PackingView({ invoice, shipment, seller, onSave }: Props
   if (!invoice || !shipment) {
     return (
       <div className="card doc">
-        <div className="empty">Packing list tersedia setelah invoice terbit.</div>
+        <div className="empty">{invoice
+          ? 'Buat shipment untuk menyiapkan packing list.'
+          : 'Packing list tersedia setelah invoice terbit.'}</div>
       </div>
     )
   }
@@ -56,7 +58,7 @@ export default function PackingView({ invoice, shipment, seller, onSave }: Props
     if (key === 'unitKg' || key === 'netKg') {
       const total = next.netKg === '' ? invoice.qty : Number(next.netKg)
       const r = packCountFor(total, Number(next.unitKg))
-      if (r) next.packCount = String(r.count)
+      next.packCount = r ? String(r.count) : ''
     }
     setP(next)
   }
@@ -120,7 +122,7 @@ export default function PackingView({ invoice, shipment, seller, onSave }: Props
         </ul>
 
         <div className="bar">
-          <IconButton icon="print" label="Cetak / simpan PDF" onClick={() => printAs(plNo)} />
+          <IconButton icon="print" label="Cetak / simpan PDF" disabled={checks.some((check) => check.level === 'err')} onClick={() => printAs(plNo)} />
         </div>
         <p className="sub" role="status">{msg}</p>
         <hr className="sep" />

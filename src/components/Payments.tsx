@@ -2,11 +2,11 @@ import { useEffect, useState } from 'react'
 import { usd } from '../lib/format'
 import { addPayment, deletePayment, loadPayments } from '../lib/payments'
 import type { Payment } from '../lib/payments'
-import { defaultDue, loadDue, saveDue } from '../lib/dues'
+import { loadDue, saveDue } from '../lib/dues'
+import type { DueDates } from '../lib/dues'
+import { resolveDue, todayIso } from '../lib/dueDate'
 import type { PayMethod } from '../types'
 import IconButton from './IconButton'
-
-const todayIso = () => new Date().toLocaleDateString('sv-SE')
 
 const KINDS = { dp: 'Uang muka', termin: 'Termin', full: 'Pelunasan', manual: 'Nominal lain' }
 type Kind = keyof typeof KINDS
@@ -18,12 +18,14 @@ interface Props {
   advance: number // persen uang muka dari kalkulator
   method: PayMethod
   days: number
+  departedOn: string | null
   onPaid: (paid: { dealId: string; cents: number }) => void
 }
 
-export default function Payments({ dealId, total, advance, method, days, onPaid }: Props) {
-  const [data, setData] = useState<{ invoiceId: string; issuedAt: string; rows: Payment[] } | null>(null)
-  const [due, setDue] = useState<string | null>(null)
+export default function Payments({ dealId, total, advance, method, days, departedOn, onPaid }: Props) {
+  const [data, setData] = useState<{ invoiceId: string; rows: Payment[] } | null>(null)
+  const [due, setDue] = useState<DueDates | null>(null)
+  const [dueBusy, setDueBusy] = useState(false)
   const [version, setVersion] = useState(0)
   const [date, setDate] = useState(todayIso)
   const [amount, setAmount] = useState('')
@@ -36,16 +38,24 @@ export default function Payments({ dealId, total, advance, method, days, onPaid 
   useEffect(() => {
     let cancelled = false
     loadPayments(dealId)
-      .then(async (d) => {
+      .then((d) => {
         if (cancelled) return
         setData(d)
         onPaid({ dealId, cents: d.rows.reduce((t, r) => t + Math.round(r.amount * 100), 0) })
-        const saved = await loadDue(d.invoiceId)
-        if (!cancelled) setDue(saved)
       })
       .catch((e: Error) => { if (!cancelled) setError(e.message) })
     return () => { cancelled = true }
   }, [dealId, version, onPaid])
+
+  const invoiceId = data?.invoiceId
+  useEffect(() => {
+    if (!invoiceId) return
+    let cancelled = false
+    loadDue(invoiceId)
+      .then((saved) => { if (!cancelled) setDue(saved) })
+      .catch((e: Error) => { if (!cancelled) setError(e.message) })
+    return () => { cancelled = true }
+  }, [invoiceId])
 
   // Dihitung dalam sen supaya tidak meleset karena pembulatan
   const paid = (data?.rows ?? []).reduce((t, p) => t + Math.round(p.amount * 100), 0)
@@ -61,15 +71,22 @@ export default function Payments({ dealId, total, advance, method, days, onPaid 
   const percents = PERCENTS.includes(pct) ? PERCENTS : [...PERCENTS, pct].sort((a, b) => a - b)
   const status = paid === 0 ? 'Belum dibayar' : rest > 0 ? 'Sebagian' : rest === 0 ? 'Lunas' : 'Lebih bayar'
 
-  const dueOn = due ?? (data ? defaultDue(data.issuedAt, method, days) : '')
-  const late = rest > 0 && dueOn !== '' && dueOn < todayIso()
+  const dueOn = due ? resolveDue(method, days, due.dueOn, departedOn, due.acceptedOn) : null
+  const late = rest > 0 && dueOn !== null && dueOn < todayIso()
 
-  // Tanggal jatuh tempo langsung tersimpan begitu diganti
-  const changeDue = (v: string) => {
-    if (!data || !v) return
-    setDue(v)
+  const changeDue = async (key: keyof DueDates, value: string) => {
+    if (!data || !due || dueBusy) return
+    const updated = { ...due, [key]: value || null }
+    setDueBusy(true)
     setError('')
-    saveDue(data.invoiceId, v).catch((e: Error) => setError(e.message))
+    try {
+      await saveDue(data.invoiceId, updated)
+      setDue(updated)
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setDueBusy(false)
+    }
   }
 
   const run = async (job: () => Promise<void>) => {
@@ -107,15 +124,29 @@ export default function Payments({ dealId, total, advance, method, days, onPaid 
           <span className={'chip' + (rest <= 0 ? ' ok' : '')}>{late ? status + ', lewat tempo' : status}</span>
         )}
       </div>
-      {error && <p className="err">Ada masalah: {error}</p>}
+      {error && <p className="err" role="alert">Ada masalah: {error}</p>}
       {data && (
         <>
           <p className="sub">Diterima {usd(paid / 100)} dari {usd(total)}. Sisa {usd(Math.max(0, rest) / 100)}.</p>
-          {rest > 0 && (
+          {rest > 0 && !due && !error && <p role="status">Memuat jatuh tempo...</p>}
+          {rest > 0 && due && (
             <div className="filters">
+              {method === 'da' && (
+                <div className="f">
+                  <label htmlFor="pay-accepted">Tanggal akseptasi</label>
+                  <input id="pay-accepted" type="date" value={due.acceptedOn ?? ''} disabled={dueBusy}
+                    onChange={(e) => changeDue('acceptedOn', e.target.value)} />
+                </div>
+              )}
               <div className="f">
-                <label htmlFor="pay-due">Jatuh tempo</label>
-                <input id="pay-due" type="date" value={dueOn} onChange={(e) => changeDue(e.target.value)} />
+                <label htmlFor="pay-due">Jatuh tempo sesuai kesepakatan</label>
+                <input id="pay-due" type="date" value={due.dueOn ?? ''} disabled={dueBusy}
+                  onChange={(e) => changeDue('dueOn', e.target.value)} />
+                <p className="hint" role="status">{dueOn
+                  ? `Jatuh tempo: ${dueOn}`
+                  : method === 'oa' ? 'Isi tanggal jatuh tempo atau catat kapal berangkat di Shipment.'
+                  : method === 'da' ? 'Isi tanggal akseptasi atau tanggal jatuh tempo.'
+                  : 'Isi tanggal jatuh tempo berdasarkan ketentuan pembayaran.'}</p>
               </div>
             </div>
           )}

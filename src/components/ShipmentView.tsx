@@ -19,6 +19,7 @@ const STEPS = [
 interface Props {
   invoice: Invoice | null
   shipment: Shipment | null
+  advancing: boolean
   onAdvance: () => void
   onToggleCheck: (id: string, checked: boolean) => void
   onSaveDetails: (d: ShipDetails) => Promise<void>
@@ -31,14 +32,16 @@ const fmt = (iso: string) =>
       })
     : '-'
 
-export default function ShipmentView({ invoice, shipment, onAdvance, onToggleCheck, onSaveDetails }: Props) {
+export default function ShipmentView({ invoice, shipment, advancing, onAdvance, onToggleCheck, onSaveDetails }: Props) {
   const [d, setD] = useState<ShipDetails>(shipment?.details ?? emptyDetails)
   const msg = useAutoSave(d, onSaveDetails)
 
   if (!invoice || !shipment) {
     return (
       <div className="card doc">
-        <div className="empty">Shipment muncul setelah invoice terbit.</div>
+        <div className="empty">{invoice
+          ? 'Belum ada shipment untuk invoice ini.'
+          : 'Shipment muncul setelah invoice terbit.'}</div>
       </div>
     )
   }
@@ -81,7 +84,7 @@ export default function ShipmentView({ invoice, shipment, onAdvance, onToggleChe
           )}
           <div className="bar">
             <IconButton icon="next" tone="pri" label="Majukan status"
-              disabled={done || blocking.length > 0} onClick={onAdvance} />
+              disabled={done || advancing || blocking.length > 0} onClick={onAdvance} />
           </div>
         </div>
 

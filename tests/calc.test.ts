@@ -13,8 +13,14 @@ const contoh: PriceInput = {
 const dekat = (hasil: number, harapan: number) =>
   assert.ok(Math.abs(hasil - harapan) < 0.01, `dapat ${hasil}, seharusnya ${harapan}`)
 
+function price(input: PriceInput) {
+  const result = calcPrice(input)
+  assert.ok(result)
+  return result
+}
+
 test('rincian biaya dan margin', () => {
-  const r = calcPrice(contoh)
+  const r = price(contoh)
   assert.equal(r.base, 1_840_000_000)
   assert.equal(r.costs, 22_000_000)
   assert.equal(r.margin, 223_440_000)
@@ -22,7 +28,7 @@ test('rincian biaya dan margin', () => {
 })
 
 test('FOB, CNF, CIF', () => {
-  const r = calcPrice(contoh)
+  const r = price(contoh)
   dekat(r.fob, 128730.86)
   dekat(r.cnf, 130830.86)
   dekat(r.insurance, 431.74)
@@ -30,27 +36,33 @@ test('FOB, CNF, CIF', () => {
 })
 
 test('total mengikuti incoterm', () => {
-  dekat(calcPrice({ ...contoh, incoterm: 'FOB' }).total, 128730.86)
-  dekat(calcPrice(contoh).total, 130830.86)
-  dekat(calcPrice({ ...contoh, incoterm: 'CIF' }).total, 131262.61)
+  dekat(price({ ...contoh, incoterm: 'FOB' }).total, 128730.86)
+  dekat(price(contoh).total, 130830.86)
+  dekat(price({ ...contoh, incoterm: 'CIF' }).total, 131262.61)
 })
 
 test('harga per kg', () => {
-  dekat(calcPrice(contoh).perUnit, 6.54)
+  dekat(price(contoh).perUnit, 6.54)
 })
 
 test('bea keluar dihitung setelah margin', () => {
-  const r = calcPrice({ ...contoh, duty: 5 })
+  const r = price({ ...contoh, duty: 5 })
   assert.equal(r.duty, 104_272_000)
   dekat(r.fob, 135167.41)
 })
 
 test('freight dikali jumlah kontainer', () => {
-  const r = calcPrice({ ...contoh, containers: 3 })
+  const r = price({ ...contoh, containers: 3 })
   assert.equal(r.freight, 6300)
   dekat(r.cnf, 135030.86)
 })
 
 test('qty nol tidak membuat harga per kg rusak', () => {
-  assert.equal(calcPrice({ ...contoh, qty: 0 }).perUnit, 0)
+  assert.equal(price({ ...contoh, qty: 0 }).perUnit, 0)
+})
+
+test('kurs kosong, nol, negatif, atau tidak terbatas tidak menghasilkan harga', () => {
+  for (const fx of [0, -1, NaN, Infinity]) {
+    assert.equal(calcPrice({ ...contoh, fx }), null)
+  }
 })

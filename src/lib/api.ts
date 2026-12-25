@@ -1,6 +1,8 @@
 import { supabase } from './supabase'
 import { calcPrice } from './calc'
 import { today } from './format'
+import { BULK } from './packing'
+import { packingNumber } from './validate'
 import type {
   Customer, Deal, Invoice, PackingDetails, Product, Profile, QStatus, ShipDetails, Shipment,
   ChecklistState, PayMethod,
@@ -13,7 +15,7 @@ export interface DealSummary {
   buyer: string
   product: string
   incoterm: Deal['incoterm']
-  total: number
+  total: number | null
   invoiceNo: string | null
   payMethod: Deal['payMethod']
   payDays: number
@@ -91,11 +93,12 @@ function rowToInvoice(i: Record<string, unknown>): Invoice {
 export async function listDeals(): Promise<DealSummary[]> {
   const { data, error } = await supabase
     .from('deals')
-    .select('*, invoices(invoice_no)')
+    .select('*, invoices(invoice_no, total_usd)')
     .order('created_at', { ascending: false })
   if (error) throw error
   return (data ?? []).map((r) => {
     const deal = rowToDeal(r)
+    const invoice = [r.invoices].flat()[0]
     return {
       id: r.id,
       quoteNo: r.quote_no,
@@ -103,11 +106,11 @@ export async function listDeals(): Promise<DealSummary[]> {
       buyer: deal.buyer,
       product: deal.product,
       incoterm: deal.incoterm,
-      total: calcPrice(deal).total,
+      total: invoice ? Number(invoice.total_usd) : calcPrice(deal)?.total ?? null,
       payMethod: deal.payMethod,
       payDays: deal.payDays,
       // Relasi satu-ke-satu dikirim sebagai objek, bukan array
-      invoiceNo: [r.invoices].flat()[0]?.invoice_no ?? null,
+      invoiceNo: invoice?.invoice_no ?? null,
       createdAt: fmtDate(r.created_at),
       createdIso: String(r.created_at).slice(0, 10),
     }
@@ -153,13 +156,7 @@ export async function loadDeal(id: string): Promise<DealData> {
     if (sh.error) throw sh.error
     if (sh.data) {
       shipmentId = sh.data.id
-      shipment = {
-        step: sh.data.step,
-        dates: sh.data.dates,
-        details: rowToDetails(sh.data),
-        packing: rowToPacking(sh.data),
-        checklist: (sh.data.checklist ?? {}) as ChecklistState,
-      }
+      shipment = rowToShipment(sh.data)
     }
   }
 
@@ -172,31 +169,49 @@ export async function loadDeal(id: string): Promise<DealData> {
   }
 }
 
-export async function saveDeal(id: string, deal: Deal, status: QStatus) {
-  const { error } = await supabase.from('deals').update({ ...dealToRow(deal), status }).eq('id', id)
+export async function saveDraft(id: string, deal: Deal) {
+  const { error } = await supabase.from('deals').update(dealToRow(deal)).eq('id', id).eq('status', 0)
   if (error) throw error
 }
 
-export async function createInvoice(
-  dealId: string,
-  d: Deal,
-): Promise<{ invoice: Invoice; shipmentId: string }> {
-  const made = await supabase.from('invoices').insert({
-    deal_id: dealId, total_usd: calcPrice(d).total,
-    buyer: d.buyer, port: d.port, product: d.product, qty: d.qty, incoterm: d.incoterm,
-  }).select('*').single()
-  if (made.error || !made.data) throw made.error ?? new Error('Invoice gagal dibuat')
-
-  const sh = await supabase.from('shipments')
-    .insert({ invoice_id: made.data.id, step: 0, dates: [today()] }).select('id').single()
-  if (sh.error || !sh.data) throw sh.error ?? new Error('Shipment gagal dibuat')
-
-  return { invoice: rowToInvoice(made.data), shipmentId: sh.data.id }
+export async function changeQuoteStatus(id: string, deal: Deal, status: 1 | 2) {
+  const update = status === 1 ? { ...dealToRow(deal), status } : { status }
+  const { data, error } = await supabase.from('deals').update(update)
+    .eq('id', id).eq('status', status - 1).select('id').maybeSingle()
+  if (error) throw error
+  if (!data) throw new Error('Status quotation sudah berubah. Muat ulang halaman.')
 }
 
-export async function saveShipment(id: string, s: Shipment) {
-  const { error } = await supabase.from('shipments').update({ step: s.step, dates: s.dates }).eq('id', id)
+function rowToShipment(row: Record<string, unknown>): Shipment {
+  return {
+    step: Number(row.step),
+    dates: (row.dates ?? []) as string[],
+    departedOn: row.departed_on ? String(row.departed_on) : null,
+    details: rowToDetails(row),
+    packing: rowToPacking(row),
+    checklist: (row.checklist ?? {}) as ChecklistState,
+  }
+}
+
+export async function createInvoice(dealId: string) {
+  const { data, error } = await supabase.rpc('issue_invoice_with_shipment', {
+    p_deal_id: dealId,
+    p_initial_date: today(),
+  })
   if (error) throw error
+  return {
+    invoice: rowToInvoice(data.invoice),
+    shipment: rowToShipment(data.shipment),
+    shipmentId: String(data.shipment.id),
+  }
+}
+
+export async function saveShipment(id: string, shipment: Shipment) {
+  const { data, error } = await supabase.from('shipments')
+    .update({ step: shipment.step, dates: shipment.dates, departed_on: shipment.departedOn })
+    .eq('id', id).eq('step', shipment.step - 1).select('id').maybeSingle()
+  if (error) throw error
+  if (!data) throw new Error('Status shipment sudah berubah. Muat ulang halaman.')
 }
 
 export async function saveChecklist(id: string, checklist: ChecklistState) {
@@ -368,23 +383,17 @@ function rowToPacking(r: Record<string, unknown>): PackingDetails {
 }
 
 export async function savePacking(id: string, p: PackingDetails) {
-  const n = (s: string, label: string) => {
-    if (s.trim() === '') return null
-    const v = Number(s)
-    if (Number.isNaN(v) || v < 0) throw new Error(`${label} harus berupa angka`)
-    return v
-  }
-  const count = n(p.packCount, 'Jumlah kemasan')
+  const bulk = p.packType === BULK
   const { data, error } = await supabase
     .from('shipments')
     .update({
       pack_type: p.packType,
-      pack_count: count === null ? null : Math.round(count),
-      net_kg: n(p.netKg, 'Berat bersih'),
-      gross_kg: n(p.grossKg, 'Berat kotor'),
-      cbm: n(p.cbm, 'Volume'),
+      pack_count: bulk ? null : packingNumber(p.packCount, 'Jumlah kemasan', true),
+      net_kg: packingNumber(p.netKg, 'Berat bersih'),
+      gross_kg: packingNumber(p.grossKg, 'Berat kotor'),
+      cbm: packingNumber(p.cbm, 'Volume'),
       marks: p.marks,
-      pack_unit_kg: n(p.unitKg, 'Berat per kemasan'),
+      pack_unit_kg: bulk ? null : packingNumber(p.unitKg, 'Berat per kemasan'),
     })
     .eq('id', id)
     .select('id')

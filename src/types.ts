@@ -26,6 +26,7 @@ export interface Invoice {
 
 export interface Shipment {
   step: number // indeks tahap saat ini
+  departedOn: string | null
   dates: string[] // tanggal tiap tahap yang sudah dicapai
   details: ShipDetails
   packing: PackingDetails

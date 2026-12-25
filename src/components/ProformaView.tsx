@@ -1,4 +1,5 @@
 import { calcPrice } from '../lib/calc'
+import { quoteError } from '../lib/quoteValidation'
 import { num, printAs, usd } from '../lib/format'
 import type { Deal, Profile, QStatus } from '../types'
 import DocMeta from './DocMeta'
@@ -16,6 +17,8 @@ interface Props {
 
 export default function ProformaView({ deal, status, quoteNo, date, seller }: Props) {
   const r = calcPrice(deal)
+  const invalid = quoteError(deal)
+  if (!r || invalid) return <p className="err">{invalid ?? 'Harga penawaran belum tersedia.'}</p>
   const terms = paymentLines(deal, r.total)
   const piNo = quoteNo.replace(/^QT/, 'PI')
   const hasBank = seller.bankName || seller.bankAccountNo

@@ -11,6 +11,9 @@ export interface NextStep {
 export function nextStep(
   deal: Deal, status: QStatus, invoice: Invoice | null, shipment: Shipment | null,
 ): NextStep {
+  if (invoice && !shipment) {
+    return { tab: 'ship', title: 'Buat shipment', help: 'Invoice sudah terbit. Buat shipment untuk melanjutkan.' }
+  }
   if (invoice && shipment) {
     if (shipment.step >= 6) {
       return { tab: 'ship', title: 'Pengiriman selesai', help: 'Pastikan pembayaran dari buyer sudah masuk semua.' }

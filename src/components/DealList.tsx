@@ -75,7 +75,7 @@ export default function DealList({ initialStatus = 'all', onOpen, onCreate, crea
       r.buyer,
       r.product,
       r.incoterm,
-      r.total.toFixed(2).replace('.', ','),
+      r.total?.toFixed(2).replace('.', ',') ?? '',
       r.invoiceNo ? 'Sudah invoice' : STATUS[r.status],
       r.invoiceNo ?? '',
     ])
@@ -146,7 +146,7 @@ export default function DealList({ initialStatus = 'all', onOpen, onCreate, crea
                   <td><button className="link" onClick={() => onOpen(r.id)}>{r.quoteNo}</button></td>
                   <td>{r.buyer}</td>
                   <td>{r.product}</td>
-                  <td className="r">{usd(r.total)} <span className="mut">{r.incoterm}</span></td>
+                  <td className="r">{r.total === null ? 'Belum dihitung' : usd(r.total)} <span className="mut">{r.incoterm}</span></td>
                   <td>
                     {r.invoiceNo
                       ? <span className="chip ok">Invoice {r.invoiceNo}</span>
