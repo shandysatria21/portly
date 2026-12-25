@@ -7,20 +7,21 @@ import IconButton from './IconButton'
 
 const STATUS = ['Draft', 'Terkirim', 'Disetujui']
 
-type StatusFilter = 'all' | 'draft' | 'sent' | 'approved' | 'invoiced'
+export type StatusFilter = 'all' | 'draft' | 'sent' | 'approved' | 'invoiced'
 
 interface Props {
+  initialStatus?: StatusFilter // pilihan filter dari sidebar
   onOpen: (id: string) => void
   onCreate: () => void
   creating: boolean
 }
 
-export default function DealList({ onOpen, onCreate, creating }: Props) {
+export default function DealList({ initialStatus = 'all', onOpen, onCreate, creating }: Props) {
   const [rows, setRows] = useState<DealSummary[] | null>(null)
   const [error, setError] = useState('')
   const [version, setVersion] = useState(0)
   const [query, setQuery] = useState('')
-  const [status, setStatus] = useState<StatusFilter>('all')
+  const [status, setStatus] = useState<StatusFilter>(initialStatus)
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
 
