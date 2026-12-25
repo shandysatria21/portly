@@ -2,7 +2,6 @@ import { calcPrice, FX_ERROR } from '../lib/calc'
 import { quoteError } from '../lib/quoteValidation'
 import { idr, num, usd } from '../lib/format'
 import type { Customer, Deal, Product, QStatus } from '../types'
-import IconButton from './IconButton'
 import PaymentCard from './PaymentCard'
 
 interface Props {
@@ -58,38 +57,37 @@ export default function Calculator({
   const r = calcPrice(deal)
   const invalid = quoteError(deal)
 
-  const segments = r ? [
-    { label: 'Biaya asal', value: (r.base + r.costs) / deal.fx, color: 'var(--s-draft)' },
-    { label: 'Margin dan bea', value: (r.margin + r.duty) / deal.fx, color: 'var(--s-sent)' },
-    ...(deal.incoterm !== 'FOB' ? [{ label: 'Freight', value: r.freight, color: 'var(--s-inv)' }] : []),
-    ...(deal.incoterm === 'CIF' ? [{ label: 'Asuransi', value: r.insurance, color: 'var(--s-appr)' }] : []),
-  ] : []
-
   return (
-    <div className="grid">
+    <div className="grid calculator-grid">
       <div>
         {GROUPS.map((g) => (
           <section key={g.title} className="card sec">
             <h2 className="sec-h">{g.title}</h2>
             {g.title === 'Buyer dan tujuan' && customers.length > 0 && (
-              <select className="picker" aria-label="Pilih dari daftar buyer" disabled={locked || busy} value=""
-                onChange={(e) => {
-                  const c = customers.find((x) => x.id === e.target.value)
-                  if (c) onChange({ buyer: c.name, port: c.port || deal.port })
-                }}>
-                <option value="">Pilih dari daftar buyer...</option>
-                {customers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
+              <div>
+                <label htmlFor="calc-pick-buyer">Pilih dari daftar buyer</label>
+                <select className="picker" id="calc-pick-buyer" disabled={locked || busy} value=""
+                  onChange={(e) => {
+                    const c = customers.find((x) => x.id === e.target.value)
+                    if (c) onChange({ buyer: c.name, port: c.port || deal.port })
+                  }}>
+                  <option value="">Pilih dari daftar buyer...</option>
+                  {customers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
+              </div>
             )}
             {g.title === 'Produk' && products.length > 0 && (
-              <select className="picker" aria-label="Pilih dari daftar produk" disabled={locked || busy} value=""
-                onChange={(e) => {
-                  const p = products.find((x) => x.id === e.target.value)
-                  if (p) onChange({ product: p.name, unit: Number(p.unitPrice) || deal.unit })
-                }}>
-                <option value="">Pilih dari daftar produk...</option>
-                {products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-              </select>
+              <div>
+                <label htmlFor="calc-pick-produk">Pilih dari daftar produk</label>
+                <select className="picker" id="calc-pick-produk" disabled={locked || busy} value=""
+                  onChange={(e) => {
+                    const p = products.find((x) => x.id === e.target.value)
+                    if (p) onChange({ product: p.name, unit: Number(p.unitPrice) || deal.unit })
+                  }}>
+                  <option value="">Pilih dari daftar produk...</option>
+                  {products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                </select>
+              </div>
             )}
             <div className="row">
               {g.fields.map((f) => (
@@ -109,8 +107,8 @@ export default function Calculator({
               ))}
               {g.title === 'Buyer dan tujuan' && (
                 <div>
-                  <label>Incoterm</label>
-                  <div className="seg" role="group" aria-label="Incoterm">
+                  <span id="calc-incoterm" className="field-label">Incoterm</span>
+                  <div className="seg" role="group" aria-labelledby="calc-incoterm">
                     {INCOTERMS.map((t) => (
                       <button key={t} type="button" className={deal.incoterm === t ? 'on' : ''}
                         aria-pressed={deal.incoterm === t} disabled={locked || busy}
@@ -124,54 +122,52 @@ export default function Calculator({
             </div>
           </section>
         ))}
-          <PaymentCard deal={deal} onChange={onChange} locked={locked} />
+          <PaymentCard deal={deal} onChange={onChange} locked={locked || busy} />
       </div>
 
-      <aside className="pr">
+      <aside className="pr" aria-labelledby="price-estimate">
+        <h2 id="price-estimate">Perkiraan harga</h2>
         {r ? <>
-          <small>Harga {deal.incoterm} total</small>
           <div className="big">{usd(r.total)}</div>
-          <div className="pk">USD {num(r.perUnit, 3)} per kg, {num(deal.qty)} kg</div>
-          <div className="cbar" role="img"
-            aria-label={segments.map((s) => `${s.label} ${usd(s.value)}`).join(', ')}>
-            {segments.map((s) => (
-              <span key={s.label} style={{ flexGrow: Math.max(s.value, 1), background: s.color }} />
-            ))}
-          </div>
-          <div className="cleg">
-            {segments.map((s) => (
-              <span key={s.label}><i style={{ background: s.color }} />{s.label}</span>
-            ))}
-          </div>
-          <table>
-            <thead>
-              <tr><th scope="col" style={{ width: '55%' }}>Komponen</th><th scope="col">Nilai</th></tr>
-            </thead>
-            <tbody>
-              <tr><td>Harga supplier</td><td>{idr(r.base)}</td></tr>
-              <tr><td>Biaya asal</td><td>{idr(r.costs)}</td></tr>
-              <tr><td>Margin ({deal.margin}%)</td><td>{idr(r.margin)}</td></tr>
-              <tr><td>Bea keluar</td><td>{idr(r.duty)}</td></tr>
-              <tr><td><b>FOB</b></td><td><b>{usd(r.fob)}</b></td></tr>
-              {deal.incoterm !== 'FOB' && (
-                <>
-                  <tr><td>Ocean freight</td><td>{usd(r.freight)}</td></tr>
-                  <tr><td><b>CNF</b></td><td><b>{usd(r.cnf)}</b></td></tr>
-                </>
-              )}
-              {deal.incoterm === 'CIF' && (
-                <>
-                  <tr><td>Asuransi</td><td>{usd(r.insurance)}</td></tr>
-                  <tr><td><b>CIF</b></td><td><b>{usd(r.cif)}</b></td></tr>
-                </>
-              )}
-            </tbody>
-          </table>
+          <dl className="price-summary">
+            <div><dt>Incoterm</dt><dd>{deal.incoterm}</dd></div>
+            <div><dt>Jumlah</dt><dd>{num(deal.qty, Number.isInteger(deal.qty) ? 0 : 3)} kg</dd></div>
+            <div><dt>Harga per kg</dt><dd>USD {num(r.perUnit, 3)}</dd></div>
+          </dl>
+          <details className="price-breakdown">
+            <summary>Rincian biaya</summary>
+            <table>
+              <thead>
+                <tr><th scope="col" style={{ width: '55%' }}>Komponen</th><th scope="col">Nilai</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Harga supplier</td><td>{idr(r.base)}</td></tr>
+                <tr><td>Biaya asal</td><td>{idr(r.costs)}</td></tr>
+                <tr><td>Margin ({deal.margin}%)</td><td>{idr(r.margin)}</td></tr>
+                <tr><td>Bea keluar</td><td>{idr(r.duty)}</td></tr>
+                <tr><td><b>FOB</b></td><td><b>{usd(r.fob)}</b></td></tr>
+                {deal.incoterm !== 'FOB' && (
+                  <>
+                    <tr><td>Ocean freight</td><td>{usd(r.freight)}</td></tr>
+                    <tr><td><b>CNF</b></td><td><b>{usd(r.cnf)}</b></td></tr>
+                  </>
+                )}
+                {deal.incoterm === 'CIF' && (
+                  <>
+                    <tr><td>Asuransi</td><td>{usd(r.insurance)}</td></tr>
+                    <tr><td><b>CIF</b></td><td><b>{usd(r.cif)}</b></td></tr>
+                  </>
+                )}
+              </tbody>
+            </table>
+          </details>
         </> : <p className="err">{invalid ?? FX_ERROR}</p>}
         {onSend && status === 0 && (
           <div className="cta-row">
             {r && invalid && <p className="hint">{invalid}</p>}
-            <IconButton icon="send" tone="pri" label="Tandai terkirim" disabled={busy || !!invalid} onClick={onSend} />
+            <button type="button" className="btn pri" disabled={busy || !!invalid} onClick={onSend}>
+              Tandai terkirim
+            </button>
           </div>
         )}
       </aside>

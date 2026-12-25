@@ -13,6 +13,7 @@ export interface DealSummary {
   quoteNo: string
   status: QStatus
   buyer: string
+  port: string
   product: string
   incoterm: Deal['incoterm']
   total: number | null
@@ -104,6 +105,7 @@ export async function listDeals(): Promise<DealSummary[]> {
       quoteNo: r.quote_no,
       status: r.status as QStatus,
       buyer: deal.buyer,
+      port: deal.port,
       product: deal.product,
       incoterm: deal.incoterm,
       total: invoice ? Number(invoice.total_usd) : calcPrice(deal)?.total ?? null,

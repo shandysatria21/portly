@@ -1,6 +1,11 @@
 import { packingChecks } from './validate.ts'
 import type { Invoice, Shipment } from '../types'
 
+export const SHIPMENT_STEPS = [
+  'Booking dikonfirmasi', 'Stuffing kontainer', 'Gate-in pelabuhan', 'Kapal berangkat',
+  'Transit', 'Kapal tiba', 'Barang diterima buyer',
+] as const
+
 export interface ChecklistItem {
   id: string
   label: string

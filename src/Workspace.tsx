@@ -6,6 +6,7 @@ import Icon from './components/Icon'
 import MasterPage from './components/MasterPage'
 import ProfilePage from './components/ProfilePage'
 import DealPage from './DealPage'
+import type { DealTab } from './DealPage'
 import {
   createDeal, deleteCustomer, deleteProduct, loadCustomers, loadProducts,
   saveCustomer, saveProduct,
@@ -16,7 +17,7 @@ import { supabase } from './lib/supabase'
 type Page = 'dashboard' | 'deals' | 'customers' | 'products' | 'profile'
 
 const NAV: [Page, string, string][] = [
-  ['dashboard', 'Dashboard', 'dashboard'],
+  ['dashboard', 'Ringkasan', 'dashboard'],
   ['deals', 'Deal', 'quote'],
   ['customers', 'Buyer', 'buyer'],
   ['products', 'Produk', 'product'],
@@ -32,7 +33,7 @@ const DEAL_VIEWS: [StatusFilter, string][] = [
 ]
 
 const TITLES: Record<Page, string> = {
-  dashboard: 'Dashboard',
+  dashboard: 'Ringkasan ekspor',
   deals: 'Deal',
   customers: 'Buyer',
   products: 'Produk',
@@ -42,11 +43,13 @@ const TITLES: Record<Page, string> = {
 export default function Workspace({ email }: { email: string }) {
   const [page, setPage] = useState<Page>('dashboard')
   const [activeId, setActiveId] = useState<string | null>(null)
+  const [initialTab, setInitialTab] = useState<DealTab>('calc')
   const [creating, setCreating] = useState(false)
   const [error, setError] = useState('')
   const [view, setView] = useState<StatusFilter>('all')
 
-  const open = (id: string) => {
+  const open = (id: string, tab: DealTab = 'calc') => {
+    setInitialTab(tab)
     setPage('deals')
     setActiveId(id)
   }
@@ -79,24 +82,24 @@ export default function Workspace({ email }: { email: string }) {
 
   return (
     <div className="shell">
+      <a className="skip-link" href="#workspace-main">Ke konten utama</a>
       <aside className="sidebar">
         <div className="brand">
-          <span className="mark">P</span>
-          <div><b>Portly</b><small>Export management</small></div>
+          <div><b>Portly</b><small>Manajemen ekspor</small></div>
         </div>
-        <nav className="side-nav">
+        <nav className="side-nav" aria-label="Halaman Portly">
           {NAV.map(([id, label, icon]) => (
             <Fragment key={id}>
               <button className={page === id ? 'on' : ''} onClick={() => go(id)}
-                title={label} aria-label={label}>
+                type="button" title={label} aria-label={label} aria-current={page === id ? 'page' : undefined}>
                 <Icon name={icon} />
                 <span className="nav-lbl">{label}</span>
               </button>
               {id === 'deals' && page === 'deals' && (
                 <div className="side-sub">
                   {DEAL_VIEWS.map(([v, name]) => (
-                    <button key={v} className={!activeId && view === v ? 'on' : ''}
-                      onClick={() => show(v)}>{name}</button>
+                    <button type="button" key={v} className={!activeId && view === v ? 'on' : ''}
+                      aria-pressed={!activeId && view === v} onClick={() => show(v)}>{name}</button>
                   ))}
                 </div>
               )}
@@ -113,9 +116,15 @@ export default function Workspace({ email }: { email: string }) {
         </div>
       </aside>
 
-      <section className="panel">
-        <div className="page-title">
-          <h1>{TITLES[page]}</h1>
+      <main className="panel" id="workspace-main" tabIndex={-1}>
+        <header className="workspace-bar"><span>Operasional</span><b>{page === 'dashboard' ? 'Ringkasan' : TITLES[page]}</b></header>
+        {!(page === 'deals' && activeId) && <div className="page-title">
+          <div>
+            <h1>{TITLES[page]}</h1>
+            {page === 'dashboard' && <p className="sub">{new Date().toLocaleDateString('id-ID', {
+              weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+            })}</p>}
+          </div>
           {page === 'dashboard' && (
             <div className="grow">
               <button className="btn cta" onClick={() => create(sampleDeal)} disabled={creating}>
@@ -126,8 +135,8 @@ export default function Workspace({ email }: { email: string }) {
               </button>
             </div>
           )}
-        </div>
-        {error && <p className="err">Ada masalah: {error}</p>}
+        </div>}
+        {error && <p className="err" role="alert">Ada masalah: {error}</p>}
 
         {page === 'dashboard' && <Dashboard onOpen={open} onSeeAll={() => go('deals')} />}
         {page === 'profile' && <ProfilePage />}
@@ -164,12 +173,12 @@ export default function Workspace({ email }: { email: string }) {
           />
         )}
         {page === 'deals' && (activeId ? (
-          <DealPage key={activeId} dealId={activeId} onBack={() => setActiveId(null)}
-            onOpen={setActiveId} onCreate={() => create()} />
+          <DealPage key={activeId} dealId={activeId} initialTab={initialTab} onBack={() => setActiveId(null)}
+            onOpen={open} onCreate={() => create()} />
         ) : (
-          <DealList key={view} initialStatus={view} onOpen={setActiveId} onCreate={() => create()} creating={creating} />
+          <DealList key={view} initialStatus={view} onOpen={open} onCreate={() => create()} creating={creating} />
         ))}
-      </section>
+      </main>
     </div>
   )
 }

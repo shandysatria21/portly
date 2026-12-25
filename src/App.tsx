@@ -23,11 +23,15 @@ export default function App() {
     return () => data.subscription.unsubscribe()
   }, [])
 
-  if (!ready) return null
-  if (recovering && session) {
-    return <main><NewPassword onDone={() => setRecovering(false)} /></main>
+  if (!ready) return <main className="account-page"><p role="status">Memuat Portly...</p></main>
+  if (!session || recovering) {
+    return (
+      <main className="account-page">
+        <p className="account-brand">Portly</p>
+        {session && recovering ? <NewPassword onDone={() => setRecovering(false)} /> : <Login />}
+      </main>
+    )
   }
-  if (!session) return <main><Login /></main>
   return (
     <>
       <Workspace key={session.user.id} email={session.user.email ?? ''} />

@@ -48,7 +48,7 @@ export default function Login() {
 
   return (
     <form className="card login" onSubmit={submit}>
-      <h2>{TITLES[mode]}</h2>
+      <h1>{TITLES[mode]}</h1>
       <p className="sub">
         {mode === 'forgot'
           ? 'Masukkan email akun lo, nanti dikirimi tautan untuk membuat password baru.'
@@ -63,7 +63,7 @@ export default function Login() {
             onChange={(e) => setPassword(e.target.value)} />
         </>
       )}
-      {msg && <p className="sub" style={{ marginTop: 10 }}>{msg}</p>}
+      {msg && <p className="sub" role="status">{msg}</p>}
       <div className="bar">
         <button className="btn pri" type="submit" disabled={busy}>
           {mode === 'in' ? 'Masuk' : mode === 'up' ? 'Daftar' : 'Kirim tautan'}

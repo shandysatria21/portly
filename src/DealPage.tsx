@@ -32,7 +32,7 @@ const TABS = [
   ['ship', 'Shipment'],
   ['docs', 'Dokumen'],
 ] as const
-type Tab = (typeof TABS)[number][0]
+export type DealTab = (typeof TABS)[number][0]
 
 const versionTag = (no: string) => {
   const m = no.match(/-R(\d+)$/)
@@ -41,17 +41,18 @@ const versionTag = (no: string) => {
 
 interface Props {
   dealId: string
+  initialTab: DealTab
   onBack: () => void
   onOpen: (id: string) => void
   onCreate: () => void
 }
 
-export default function DealPage({ dealId, onBack, onOpen, onCreate }: Props) {
+export default function DealPage({ dealId, initialTab, onBack, onOpen, onCreate }: Props) {
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [shipmentBusy, setShipmentBusy] = useState(false)
   const [error, setError] = useState('')
-  const [tab, setTab] = useState<Tab>('calc')
+  const [tab, setTab] = useState<DealTab>(initialTab)
   const [quoteNo, setQuoteNo] = useState('')
   const [date, setDate] = useState('')
   const [deal, setDeal] = useState<Deal | null>(null)
@@ -254,13 +255,16 @@ export default function DealPage({ dealId, onBack, onOpen, onCreate }: Props) {
 
   return (
     <>
-      <div className="crumb">
-        <IconButton icon="back" label="Kembali ke daftar quotation" onClick={goBack} />
-        <b>{quoteNo}</b>
-        <span className={'chip' + (qStatus === 2 ? ' ok' : '')}>
-          {['Draft', 'Terkirim', 'Disetujui'][qStatus]}
-        </span>
-        <div className="grow">
+      <button type="button" className="link deal-back" onClick={goBack}>Kembali ke daftar deal</button>
+      <div className="page-title deal-title">
+        <div>
+          <h1>{quoteNo}{deal.buyer ? ' · ' + deal.buyer : ''}</h1>
+          {(deal.product || deal.port) && <p className="sub">{[deal.product, deal.port].filter(Boolean).join(' · ')}</p>}
+        </div>
+        <div className="grow deal-actions">
+          <span className={'chip' + (qStatus === 2 ? ' ok' : '')}>
+            {['Draft', 'Terkirim', 'Disetujui'][qStatus]}
+          </span>
           <IconButton icon="plus" label="Quotation baru" onClick={newQuote} />
           {!locked && <IconButton icon="trash" tone="danger" label="Hapus draft" onClick={removeDraft} />}
         </div>
@@ -279,9 +283,9 @@ export default function DealPage({ dealId, onBack, onOpen, onCreate }: Props) {
           )}
         </div>
       )}
-      <nav className="subnav">
+      <nav className="subnav" aria-label="Bagian deal">
         {TABS.map(([id, label]) => (
-          <button key={id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>
+          <button type="button" key={id} className={tab === id ? 'on' : ''} aria-pressed={tab === id} onClick={() => setTab(id)}>
             {label}
           </button>
         ))}
@@ -330,7 +334,6 @@ export default function DealPage({ dealId, onBack, onOpen, onCreate }: Props) {
           seller={invoice?.seller ?? profile} onSave={savePack} />
       )}
       {tab === 'docs' && <DocumentsView dealId={dealId} />}
-      <div className="guide-space" />
       <GuideCard guide={guide} showGo={tab !== guide.tab} onGo={() => setTab(guide.tab)} />
     </>
   )
