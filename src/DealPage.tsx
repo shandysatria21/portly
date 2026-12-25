@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import Calculator from './components/Calculator'
+import DocumentsView from './components/DocumentsView'
 import GuideCard from './components/GuideCard'
 import IconButton from './components/IconButton'
 import InvoiceView from './components/InvoiceView'
@@ -28,6 +29,7 @@ const TABS = [
   ['inv', 'Invoice'],
   ['pack', 'Packing list'],
   ['ship', 'Shipment'],
+  ['docs', 'Dokumen'],
 ] as const
 type Tab = (typeof TABS)[number][0]
 
@@ -279,6 +281,7 @@ export default function DealPage({ dealId, onBack, onOpen, onCreate }: Props) {
         <PackingView invoice={invoice} shipment={shipment}
           seller={invoice?.seller ?? profile} onSave={savePack} />
       )}
+      {tab === 'docs' && <DocumentsView dealId={dealId} />}
       <div className="guide-space" />
       <GuideCard guide={guide} showGo={tab !== guide.tab} onGo={() => setTab(guide.tab)} />
     </>

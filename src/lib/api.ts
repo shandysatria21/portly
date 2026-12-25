@@ -349,6 +349,7 @@ export async function loadShipments(): Promise<ShipmentSummary[]> {
 
 export async function deleteDeal(id: string) {
   const { data, error } = await supabase.from('deals').delete().eq('id', id).select('id')
+  if (error?.code === '23503') throw new Error('Hapus dulu dokumen di tab Dokumen, baru draft bisa dihapus')
   if (error) throw error
   if (!data || data.length === 0) throw new Error('Quotation tidak bisa dihapus')
 }
