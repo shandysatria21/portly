@@ -7,9 +7,10 @@ import IconButton from './IconButton'
 interface Props {
   invoice: Invoice | null
   fallbackSeller: Profile
+  paidCents: number | null // null = data pembayaran belum termuat
 }
 
-export default function InvoiceView({ invoice, fallbackSeller }: Props) {
+export default function InvoiceView({ invoice, fallbackSeller, paidCents }: Props) {
   if (!invoice) {
     return (
       <div className="card doc">
@@ -20,10 +21,14 @@ export default function InvoiceView({ invoice, fallbackSeller }: Props) {
   const i = invoice
   const seller = i.seller ?? fallbackSeller
   const hasBank = seller.bankName || seller.bankAccountNo
+  // Dihitung dalam sen supaya tidak meleset karena pembulatan
+  const rest = paidCents === null ? null : Math.round(i.total * 100) - paidCents
+  const status = rest === null ? '' : rest < 0 ? 'Lebih bayar' : rest === 0 ? 'Lunas'
+    : paidCents === 0 ? 'Belum dibayar' : 'Dibayar sebagian'
   return (
     <div className="card doc">
       <Letterhead seller={seller} title="INVOICE" no={i.no}
-        chip={<span className="chip">Belum dibayar</span>} />
+        chip={status ? <span className={'chip' + (rest !== null && rest <= 0 ? ' ok' : '')}>{status}</span> : null} />
       <DocMeta buyer={i.buyer} port={i.port} no={i.no} date={i.date} />
       <table>
         <thead>
@@ -35,7 +40,16 @@ export default function InvoiceView({ invoice, fallbackSeller }: Props) {
             <td className="r">{num(i.qty)} kg</td>
             <td className="r">{usd(i.total)}</td>
           </tr>
-          <tr className="tot"><td colSpan={2}>Total jatuh tempo</td><td className="r">{usd(i.total)}</td></tr>
+          <tr className="tot"><td colSpan={2}>Total tagihan</td><td className="r">{usd(i.total)}</td></tr>
+          {rest !== null && !!paidCents && (
+            <>
+              <tr><td colSpan={2}>Sudah dibayar</td><td className="r">{usd(paidCents / 100)}</td></tr>
+              <tr className="tot">
+                <td colSpan={2}>{rest < 0 ? 'Kelebihan bayar' : 'Sisa tagihan'}</td>
+                <td className="r">{usd(Math.abs(rest) / 100)}</td>
+              </tr>
+            </>
+          )}
         </tbody>
       </table>
       {hasBank && (

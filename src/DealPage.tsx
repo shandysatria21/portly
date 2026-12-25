@@ -52,6 +52,7 @@ export default function DealPage({ dealId, onBack, onOpen, onCreate }: Props) {
   const [deal, setDeal] = useState<Deal | null>(null)
   const [qStatus, setQStatus] = useState<QStatus>(0)
   const [invoice, setInvoice] = useState<Invoice | null>(null)
+  const [paid, setPaid] = useState<{ dealId: string; cents: number } | null>(null)
   const [shipment, setShipment] = useState<Shipment | null>(null)
   const [shipmentId, setShipmentId] = useState<string | null>(null)
   const [profile, setProfile] = useState<Profile>(emptyProfile)
@@ -264,8 +265,9 @@ export default function DealPage({ dealId, onBack, onOpen, onCreate }: Props) {
       {tab === 'pro' && (
         <ProformaView deal={deal} status={qStatus} quoteNo={quoteNo} date={date} seller={seller} />
       )}
-      {tab === 'inv' && <InvoiceView invoice={invoice} fallbackSeller={profile} />}
-      {tab === 'inv' && invoice && <Payments dealId={dealId} total={invoice.total}
+      {tab === 'inv' && <InvoiceView invoice={invoice} fallbackSeller={profile}
+        paidCents={paid?.dealId === dealId ? paid.cents : null} />}
+      {tab === 'inv' && invoice && <Payments dealId={dealId} total={invoice.total} onPaid={setPaid}
         method={deal.payMethod} days={deal.payDays}
         advance={['advance', 'partial'].includes(deal.payMethod) ? deal.payAdvance : 30} />}
       {tab === 'ship' && (

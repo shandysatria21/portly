@@ -18,9 +18,10 @@ interface Props {
   advance: number // persen uang muka dari kalkulator
   method: PayMethod
   days: number
+  onPaid: (paid: { dealId: string; cents: number }) => void
 }
 
-export default function Payments({ dealId, total, advance, method, days }: Props) {
+export default function Payments({ dealId, total, advance, method, days, onPaid }: Props) {
   const [data, setData] = useState<{ invoiceId: string; issuedAt: string; rows: Payment[] } | null>(null)
   const [due, setDue] = useState<string | null>(null)
   const [version, setVersion] = useState(0)
@@ -38,12 +39,13 @@ export default function Payments({ dealId, total, advance, method, days }: Props
       .then(async (d) => {
         if (cancelled) return
         setData(d)
+        onPaid({ dealId, cents: d.rows.reduce((t, r) => t + Math.round(r.amount * 100), 0) })
         const saved = await loadDue(d.invoiceId)
         if (!cancelled) setDue(saved)
       })
       .catch((e: Error) => { if (!cancelled) setError(e.message) })
     return () => { cancelled = true }
-  }, [dealId, version])
+  }, [dealId, version, onPaid])
 
   // Dihitung dalam sen supaya tidak meleset karena pembulatan
   const paid = (data?.rows ?? []).reduce((t, p) => t + Math.round(p.amount * 100), 0)
